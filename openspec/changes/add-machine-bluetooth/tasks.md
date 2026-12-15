@@ -17,8 +17,8 @@ flowchart LR
 
 ## 1. Read replies from bytes
 
-- [ ] 1.1 RED: test `LineBuffer` and `MachineReply` for *Reply split across packets*, *Two replies in one packet*, *Unknown text* and *Malformed balance*, plus one test that parses every reply in the design's protocol table
-- [ ] 1.2 GREEN: implement `LineBuffer` and `MachineReply`
+- [x] 1.1 RED: test `LineBuffer` and `MachineReply` for *Reply split across packets*, *Two replies in one packet*, *Unknown text* and *Malformed balance*, plus one test that parses every reply in the design's protocol table
+- [x] 1.2 GREEN: implement `LineBuffer` and `MachineReply`
 
 ## 2. Send one command at a time
 

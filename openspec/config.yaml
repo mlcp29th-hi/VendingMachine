@@ -1,0 +1,35 @@
+schema: spec-driven
+
+# Project-wide conventions live in AGENTS.md. Keep only OpenSpec-specific rules here.
+context: |
+  Read AGENTS.md at the repository root and follow it. It defines the test-driven workflow,
+  the unit test command, and the commit and branch conventions.
+
+# Per-artifact rules
+rules:
+  specs:
+    - Write each scenario so it maps directly to at least one automated test, with concrete inputs and expected results
+    - Cover edge and failure cases as scenarios, not only the happy path
+  design:
+    - State how the new behavior will be tested, including any seams needed for time, randomness, or persistence
+  tasks:
+    - Order the work for each behavior as a failing test first, then the implementation, then a refactor if one is needed
+    - Make the failing test and the implementation separate checkboxes, labelled RED, GREEN and REFACTOR
+    - Name the spec scenario that each RED task covers, and cover every scenario with a RED task
+    - Do not collect tests into a final testing section
+    - Make each numbered task group one behavior, small enough to be a single commit
+    - Work with no testable behavior needs no RED task, but say how it will be checked
+    - End with a task that runs the full unit test suite
+
+# Advisory guidance for apply and archive
+operations:
+  apply:
+    guidance:
+      - Complete a RED task only after seeing the new test fail on its expectation, and a GREEN task only after all unit tests pass
+      - Report the failing and passing test results for each RED and GREEN pair
+      - Commit the planning artifacts on their own first, then make one commit per task group once its GREEN task passes, and a separate commit for each REFACTOR
+      - Include the ticked checkboxes in tasks.md with the work they describe, stage only files that belong to the commit, and finish with nothing from the change uncommitted
+      - Check each commit title against the AGENTS.md format before committing
+  archive:
+    guidance:
+      - Run all unit tests before archiving, and report any failure instead of archiving

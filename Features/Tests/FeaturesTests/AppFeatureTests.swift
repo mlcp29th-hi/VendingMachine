@@ -199,6 +199,48 @@ struct AppFeatureTests {
         }
     }
 
+    @Test func connectionDropsWhileLoggedIn() async {
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        }
+
+        await store.send(.machineEvent(.disconnected)) {
+            $0 = .connect(ConnectFeature.State(notice: .connectionLost))
+        }
+    }
+
+    @Test func connectionLostDuringAPurchase() async {
+        let requests = LockIsolated(0)
+        let (gate, _) = AsyncStream.makeStream(of: Void.self)
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.machineClient.buy = { _ in
+                requests.withValue { $0 += 1 }
+                for await _ in gate {}
+                throw MachineError.disconnected
+            }
+        }
+        await store.send(\.shop.itemTapped, 1) { $0.modify(\.shop) { $0.purchase = .buying(1) } }
+        await eventually { requests.value == 1 }
+
+        await store.send(.machineEvent(.disconnected)) {
+            $0 = .connect(ConnectFeature.State(notice: .connectionLostDuringPurchase))
+        }
+
+        await settle()
+        #expect(requests.value == 1)
+        #expect(
+            ConnectFeature.Notice.connectionLostDuringPurchase.message
+                == "Connection lost during a purchase. It may have gone through. "
+                + "Log in again and check your balance."
+        )
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

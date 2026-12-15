@@ -48,7 +48,12 @@ struct AppFeature {
                 )
 
             case .machineEvent(.disconnected):
-                state = .connect(ConnectFeature.State(notice: .connectionLost))
+                // A purchase still waiting for its reply may or may not have been paid for.
+                var notice = ConnectFeature.Notice.connectionLost
+                if case let .shop(shop) = state, case .buying = shop.purchase {
+                    notice = .connectionLostDuringPurchase
+                }
+                state = .connect(ConnectFeature.State(notice: notice))
                 return .cancel(id: CancelID.events)
 
             case let .login(.delegate(.authenticated(name, balance))):

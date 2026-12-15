@@ -115,8 +115,8 @@ flowchart LR
 
 ## 20. Handle a connection lost in the shop
 
-- [ ] 20.1 RED: test `AppFeature` for *Connection drops while logged in* and *Connection lost during a purchase*. The first may already pass because of task 8.2. If so, record that instead of forcing a failure
-- [ ] 20.2 GREEN: choose the message from the pending purchase
+- [x] 20.1 RED: test `AppFeature` for *Connection drops while logged in* and *Connection lost during a purchase*. The first may already pass because of task 8.2. If so, record that instead of forcing a failure. It did pass at once, so only *Connection lost during a purchase* was seen to fail
+- [x] 20.2 GREEN: choose the message from the pending purchase
 
 ## 21. Simulate a machine
 

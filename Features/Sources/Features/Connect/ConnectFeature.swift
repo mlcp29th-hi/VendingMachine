@@ -23,11 +23,15 @@ struct ConnectFeature {
     enum Notice: Equatable {
         case connectionFailed
         case connectionLost
+        case connectionLostDuringPurchase
 
         var message: String {
             switch self {
             case .connectionFailed: "Could not connect. Try again."
             case .connectionLost: "Connection to the machine was lost."
+            case .connectionLostDuringPurchase:
+                "Connection lost during a purchase. It may have gone through. "
+                    + "Log in again and check your balance."
             }
         }
     }

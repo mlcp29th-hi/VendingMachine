@@ -22,7 +22,7 @@ struct LoginView: View {
                 Section {
                     Button("Log In") { store.send(.loginTapped) }
                         .disabled(!store.canSubmit)
-                    Button("Register") {}
+                    Button("Register") { store.send(.registerTapped) }
                         .disabled(!store.canSubmit)
                 }
                 Section {

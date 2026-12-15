@@ -74,8 +74,8 @@ flowchart LR
 
 ## 12. Register
 
-- [ ] 12.1 RED: test `LoginFeature` for *Name is taken* and *Machine is full*, and `AppFeature` for *Registration succeeds*
-- [ ] 12.2 GREEN: implement registering
+- [x] 12.1 RED: test `LoginFeature` for *Name is taken* and *Machine is full*, and `AppFeature` for *Registration succeeds*
+- [x] 12.2 GREEN: implement registering
 
 ## 13. Show items and what is affordable
 

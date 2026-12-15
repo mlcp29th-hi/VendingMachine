@@ -38,14 +38,11 @@ struct LoginFeature {
         Reduce { state, action in
             switch action {
             case .loginTapped:
-                guard state.canSubmit else { return .none }
-                state.isWorking = true
-                state.message = nil
-                let (name, pin) = (state.name, state.pin)
-                return .run { send in
-                    await send(.loggedIn(balance: try await machineClient.login(name: name, pin: pin)))
-                } catch: { error, send in
-                    await send(.failed(error as? MachineError ?? .refused))
+                return submit(&state) { name, pin in try await machineClient.login(name: name, pin: pin) }
+
+            case .registerTapped:
+                return submit(&state) { name, pin in
+                    try await machineClient.register(name: name, pin: pin)
                 }
 
             case let .loggedIn(balance):
@@ -56,12 +53,13 @@ struct LoginFeature {
                 // The connection event takes the user back to the connection screen.
                 return .none
 
-            case .failed:
+            case let .failed(error):
                 state.isWorking = false
-                state.message = "Wrong name or PIN."
-                return .none
-
-            case .registerTapped:
+                state.message = switch error {
+                case .nameTaken: "That name is already in use."
+                case .full: "The machine cannot hold more accounts."
+                default: "Wrong name or PIN."
+                }
                 return .none
 
             case .disconnectTapped:
@@ -69,6 +67,24 @@ struct LoginFeature {
             case .binding, .delegate:
                 return .none
             }
+        }
+    }
+}
+
+extension LoginFeature {
+    /// Sends one request that answers with the account's balance. Ignored while another is pending.
+    private func submit(
+        _ state: inout State,
+        _ request: @escaping @Sendable (_ name: String, _ pin: String) async throws -> Int
+    ) -> Effect<Action> {
+        guard state.canSubmit else { return .none }
+        state.isWorking = true
+        state.message = nil
+        let (name, pin) = (state.name, state.pin)
+        return .run { send in
+            await send(.loggedIn(balance: try await request(name, pin)))
+        } catch: { error, send in
+            await send(.failed(error as? MachineError ?? .refused))
         }
     }
 }

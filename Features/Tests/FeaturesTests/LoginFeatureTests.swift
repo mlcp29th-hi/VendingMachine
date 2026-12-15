@@ -35,6 +35,24 @@ struct LoginFeatureTests {
         #expect(store.state.canSubmit)
     }
 
+    @Test(arguments: [
+        (MachineError.nameTaken, "That name is already in use."),
+        (.full, "The machine cannot hold more accounts."),
+    ])
+    func registrationRefused(error: MachineError, message: String) async {
+        let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
+            LoginFeature()
+        } withDependencies: {
+            $0.machineClient.register = { _, _ in throw error }
+        }
+
+        await store.send(.registerTapped) { $0.isWorking = true }
+        await store.receive(\.failed) {
+            $0.isWorking = false
+            $0.message = message
+        }
+    }
+
     @Test func repeatedTap() async {
         let requests = LockIsolated(0)
         let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {

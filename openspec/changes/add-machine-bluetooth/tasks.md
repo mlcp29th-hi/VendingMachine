@@ -95,8 +95,8 @@ flowchart LR
 
 ## 16. Notice when the machine logs the user out
 
-- [ ] 16.1 RED: test `AppFeature` for *Idle user is logged out*
-- [ ] 16.2 GREEN: return to the login screen with the message when a balance check is refused
+- [x] 16.1 RED: test `AppFeature` for *Idle user is logged out*
+- [x] 16.2 GREEN: return to the login screen with the message when a balance check is refused
 
 ## 17. Buy an item
 

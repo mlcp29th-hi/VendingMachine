@@ -144,6 +144,25 @@ struct AppFeatureTests {
         #expect(checks.value == before)
     }
 
+    @Test func idleUserIsLoggedOut() async {
+        let clock = TestClock()
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.balance = { throw MachineError.refused }
+        }
+
+        await store.send(\.shop.task)
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.balanceCheckFailed)
+        await store.receive(\.shop.delegate.machineLoggedOut) {
+            $0 = .login(LoginFeature.State(message: "The machine logged you out. Log in again."))
+        }
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

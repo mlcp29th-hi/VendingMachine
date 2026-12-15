@@ -27,11 +27,13 @@ struct ShopFeature {
     @CasePathable
     enum Delegate: Equatable {
         case loggedOut
+        case machineLoggedOut
     }
 
     enum Action {
         case task
         case balanceChecked(Int)
+        case balanceCheckFailed(MachineError)
         case logoutTapped
         case logoutFinished
         case delegate(Delegate)
@@ -46,8 +48,12 @@ struct ShopFeature {
             case .task:
                 return .run { send in
                     for await _ in clock.timer(interval: Self.checkInterval) {
-                        if let balance = try? await machineClient.balance() {
-                            await send(.balanceChecked(balance))
+                        do {
+                            await send(.balanceChecked(try await machineClient.balance()))
+                        } catch let error as MachineError {
+                            await send(.balanceCheckFailed(error))
+                        } catch {
+                            return
                         }
                     }
                 }
@@ -72,7 +78,12 @@ struct ShopFeature {
             case .logoutFinished:
                 return .send(.delegate(.loggedOut))
 
-            case .delegate:
+            case .balanceCheckFailed(.refused):
+                // Only a logged-out machine refuses `BAL`: it logs out after 2 idle minutes.
+                return .send(.delegate(.machineLoggedOut))
+
+            case .balanceCheckFailed, .delegate:
+                // A lost connection is reported by the connection event instead.
                 return .none
             }
         }

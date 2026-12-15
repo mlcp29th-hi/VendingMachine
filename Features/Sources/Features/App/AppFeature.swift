@@ -21,6 +21,8 @@ struct AppFeature {
         case machineEvent(MachineEvent)
     }
 
+    static let machineLoggedOutMessage = "The machine logged you out. Log in again."
+
     private enum CancelID { case events }
 
     @Dependency(\.machineClient) private var machineClient
@@ -55,6 +57,10 @@ struct AppFeature {
 
             case .shop(.delegate(.loggedOut)):
                 state = .login(LoginFeature.State())
+                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+
+            case .shop(.delegate(.machineLoggedOut)):
+                state = .login(LoginFeature.State(message: Self.machineLoggedOutMessage))
                 return .cancel(id: ShopFeature.CancelID.balanceChecks)
 
             case .connect, .login, .shop, .machineEvent:

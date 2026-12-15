@@ -50,4 +50,20 @@ struct ShopFeatureTests {
         await store.receive(\.balanceChecked)
         await checks.cancel()
     }
+
+    @Test func lostConnectionLeavesTheScreenToTheConnectionEvent() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: ShopFeature.State(name: "ALICE", balance: 50)) {
+            ShopFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.balance = { throw MachineError.disconnected }
+        }
+
+        let checks = await store.send(.task)
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.balanceCheckFailed)
+        await settle()
+        await checks.cancel()
+    }
 }

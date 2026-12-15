@@ -27,8 +27,8 @@ flowchart LR
 
 ## 3. Close the link when a reply is missing
 
-- [ ] 3.1 RED: test `MachineLink` with a `TestClock` for *Purchase gets no reply* and *Commands still waiting when the link closes*, plus a reply of the wrong kind
-- [ ] 3.2 GREEN: implement the 2-second timeout and the failure of waiting commands
+- [x] 3.1 RED: test `MachineLink` with a `TestClock` for *Purchase gets no reply* and *Commands still waiting when the link closes*, plus a reply of the wrong kind
+- [x] 3.2 GREEN: implement the 2-second timeout and the failure of waiting commands
 
 ## 4. Define the machine client
 

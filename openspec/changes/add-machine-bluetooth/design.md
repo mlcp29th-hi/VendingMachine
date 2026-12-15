@@ -118,7 +118,7 @@ When a command throws `.disconnected`, child features leave their state untouche
 - Items are disabled during `.buying` and `.dispensing`. The last three are messages that the next purchase replaces.
 - The refund event and the `BUY` result reach the reducer through different effects, so either can come first. A refund moves both `.buying` and `.dispensing` to `.refunded`. A `BUY` success is applied only while the state is still `.buying`, so a late one cannot overwrite the refunded balance.
 - A refused `BUY` triggers one `balance` request. If it succeeds, the state becomes `.notEnoughMoney`. If it is refused, the user was logged out.
-- Balance checks are skipped while a purchase is in `.buying`, so that an older balance never replaces a newer one.
+- A balance result that arrives while a purchase is in `.buying` is ignored. It was requested before the purchase, so applying it could replace the newer balance.
 
 The machine's side of a sold-out purchase, which is why a refund can follow an accepted `BUY`:
 

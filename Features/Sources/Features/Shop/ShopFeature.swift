@@ -3,10 +3,39 @@ import ComposableArchitecture
 /// Shows the logged-in account and the items it can buy.
 @Reducer
 struct ShopFeature {
+    /// What the user is told about their latest purchase.
+    enum Purchase: Equatable {
+        /// Sent, and waiting for the machine to accept it.
+        case buying(Item.ID)
+        /// Paid, and the machine is dispensing it.
+        case dispensing(Item.ID)
+    }
+
     @ObservableState
     struct State: Equatable {
         var name: String
         var balance: Int
+        var purchase: Purchase?
+
+        var isPurchaseInProgress: Bool {
+            switch purchase {
+            case .buying, .dispensing: true
+            case nil: false
+            }
+        }
+
+        /// Affordable, and no other purchase is under way.
+        func canBuy(_ item: Item) -> Bool {
+            item.price <= balance && !isPurchaseInProgress
+        }
+
+        var purchaseMessage: String? {
+            switch purchase {
+            case let .buying(item): "Buying item \(item)…"
+            case let .dispensing(item): "Item \(item) is being dispensed."
+            case nil: nil
+            }
+        }
 
         /// The items the balance can pay for.
         var availableItems: [Item] { Item.all.filter { $0.price <= balance } }
@@ -19,10 +48,13 @@ struct ShopFeature {
         }
     }
 
-    enum CancelID { case balanceChecks }
+    enum CancelID { case balanceChecks, dispensing }
 
     /// The machine does not announce coins inserted or purchases made at the machine.
     private static let checkInterval = Duration.seconds(2)
+
+    /// A little longer than the machine's dispensing time of about 3.2 seconds.
+    private static let dispensingMessageDuration = Duration.seconds(4)
 
     @CasePathable
     enum Delegate: Equatable {
@@ -34,6 +66,10 @@ struct ShopFeature {
         case task
         case balanceChecked(Int)
         case balanceCheckFailed(MachineError)
+        case itemTapped(Item.ID)
+        case purchaseAccepted(item: Item.ID, balance: Int)
+        case purchaseFailed(MachineError)
+        case dispensingFinished
         case logoutTapped
         case logoutFinished
         case delegate(Delegate)
@@ -60,6 +96,8 @@ struct ShopFeature {
                 .cancellable(id: CancelID.balanceChecks, cancelInFlight: true)
 
             case let .balanceChecked(balance):
+                // It was requested before the purchase, so it could replace the newer balance.
+                if case .buying = state.purchase { return .none }
                 state.balance = balance
                 return .none
 
@@ -81,6 +119,37 @@ struct ShopFeature {
             case .balanceCheckFailed(.refused):
                 // Only a logged-out machine refuses `BAL`: it logs out after 2 idle minutes.
                 return .send(.delegate(.machineLoggedOut))
+
+            case let .itemTapped(id):
+                guard let item = Item.all.first(where: { $0.id == id }), state.canBuy(item)
+                else { return .none }
+                state.purchase = .buying(id)
+                return .run { send in
+                    do {
+                        await send(.purchaseAccepted(item: id, balance: try await machineClient.buy(item: id)))
+                    } catch let error as MachineError {
+                        await send(.purchaseFailed(error))
+                    } catch {
+                        return
+                    }
+                }
+
+            case let .purchaseAccepted(item, balance):
+                guard state.purchase == .buying(item) else { return .none }
+                state.balance = balance
+                state.purchase = .dispensing(item)
+                return .run { send in
+                    try await clock.sleep(for: Self.dispensingMessageDuration)
+                    await send(.dispensingFinished)
+                }
+                .cancellable(id: CancelID.dispensing, cancelInFlight: true)
+
+            case .dispensingFinished:
+                if case .dispensing = state.purchase { state.purchase = nil }
+                return .none
+
+            case .purchaseFailed:
+                return .none
 
             case .balanceCheckFailed, .delegate:
                 // A lost connection is reported by the connection event instead.

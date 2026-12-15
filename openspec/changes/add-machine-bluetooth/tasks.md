@@ -100,8 +100,8 @@ flowchart LR
 
 ## 17. Buy an item
 
-- [ ] 17.1 RED: test `ShopFeature` for *Purchase succeeds*, *Dispensing message ends* and *Tap during a purchase*, plus that no balance check runs while a purchase awaits its reply
-- [ ] 17.2 GREEN: implement buying and the 4-second dispensing message, and show it in `ShopView`
+- [x] 17.1 RED: test `ShopFeature` for *Purchase succeeds*, *Dispensing message ends* and *Tap during a purchase*, plus that a balance result arriving while a purchase awaits its reply is ignored
+- [x] 17.2 GREEN: implement buying and the 4-second dispensing message, and show it in `ShopView`
 
 ## 18. Report refunds
 

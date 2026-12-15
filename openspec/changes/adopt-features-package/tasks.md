@@ -22,14 +22,14 @@ Commit: `build: limit all targets to iOS`
 
 Commit: `refactor: move app entry point into Features`
 
-- [ ] 3.1 Link the package into the `VendingMachine` app target with the four `project.pbxproj` entries described in design.md under "Link the package as a local reference". Check: `xcodebuild -list -project VendingMachine.xcodeproj` still parses the project.
-- [ ] 3.2 Add `Features/Sources/Features/VendingMachineApp.swift` (`@main`, showing `AppView` with a `Store` of `AppFeature`). Delete `VendingMachine/VendingMachineApp.swift`, `VendingMachine/ContentView.swift` and `VendingMachine/Item.swift`. Check: `grep -rn "SwiftData" VendingMachine Features` finds nothing.
-- [ ] 3.3 Build the app: `xcodebuild build -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -skipMacroValidation` succeeds, and `VendingMachine.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` exists, with `swift-composable-architecture` at 1.26.0, and is staged. If the link fails because the app target has no sources, apply the fallback in design.md under Risks.
-- [ ] 3.4 Launch the app in the iPhone 17 Pro simulator (`xcrun simctl boot`, `install` and `launch` with bundle ID `tw.edu.ncku.csie.VendingMachine`), take a screenshot with `xcrun simctl io booted screenshot`, and confirm it shows the "Vending Machine" placeholder.
+- [x] 3.1 Link the package into the `VendingMachine` app target with the four `project.pbxproj` entries described in design.md under "Link the package as a local reference". Check: `xcodebuild -list -project VendingMachine.xcodeproj` still parses the project.
+- [x] 3.2 Add `Features/Sources/Features/VendingMachineApp.swift` (`@main`, showing `AppView` with a `Store` of `AppFeature`). Delete `VendingMachine/VendingMachineApp.swift`, `VendingMachine/ContentView.swift` and `VendingMachine/Item.swift`. Check: `grep -rn "SwiftData" VendingMachine Features` finds nothing.
+- [x] 3.3 Build the app: `xcodebuild build -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -skipMacroValidation` succeeds, and `VendingMachine.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` exists, with `swift-composable-architecture` at 1.26.0, and is staged. If the link fails because the app target has no sources, apply the fallback in design.md under Risks.
+- [x] 3.4 Launch the app in the iPhone 17 Pro simulator (`xcrun simctl boot`, `install` and `launch` with bundle ID `tw.edu.ncku.csie.VendingMachine`), take a screenshot with `xcrun simctl io booted screenshot`, and confirm it shows the "Vending Machine" placeholder.
 
 ## 4. Full unit test suite
 
-- [ ] 4.1 Run the full unit test suite with the command in `AGENTS.md`, and confirm in the `xcresulttool` summary that every test passes with no failures.
+- [x] 4.1 Run the full unit test suite with the command in `AGENTS.md`, and confirm in the `xcresulttool` summary that every test passes with no failures.
 
 ## Workflow follow-up
 

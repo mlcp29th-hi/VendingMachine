@@ -34,6 +34,11 @@ xcrun xcresulttool get test-results summary --path "$R"
 - Keep a test and the code that passes it in the same commit, so that every commit passes all unit tests. Commit refactors separately.
 - Write titles as Conventional Commits without a scope, in at most 50 characters including the type: `feat: reject unsupported coins`, not `feat(coins): reject unsupported coins`.
 
-## Branches
+## GitHub Flow
 
-Name branches `<type>/<short-description>`, using the same types as commits: `feat/coin-insertion`, `fix/change-rounding`.
+This project follows GitHub Flow. Every change reaches `main` through a pull request. Never commit or merge to `main` directly.
+
+1. Create a branch from `main`, named `<type>/<short-description>` with the same types as commits: `feat/coin-insertion`, `fix/change-rounding`.
+2. Commit the work to that branch and open a pull request into `main`.
+3. If the work is an OpenSpec change, archive it on the same branch before the pull request is merged, so that `main` gets the code and the updated specs together.
+4. Merge the pull request once all unit tests pass.

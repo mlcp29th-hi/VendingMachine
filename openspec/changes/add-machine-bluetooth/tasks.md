@@ -128,7 +128,7 @@ flowchart LR
 
 This is radio code and project settings, so it has no RED task. It is checked by building here and on hardware in group 23.
 
-- [ ] 22.1 Add the Bluetooth usage description to both app build configurations, and confirm that it is in the built app's `Info.plist`
+- [x] 22.1 Add the Bluetooth usage description to both app build configurations, and confirm that it is in the built app's `Info.plist`
 - [ ] 22.2 Confirm with a Bluetooth scanner app that the module advertises `FFE0` and has `FFE1`. If not, follow the design's fallback
 - [ ] 22.3 Implement `BluetoothCentral` and use it in `liveValue` on devices, and confirm that the app builds for a generic iOS device
 

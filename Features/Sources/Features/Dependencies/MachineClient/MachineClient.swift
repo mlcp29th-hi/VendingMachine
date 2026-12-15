@@ -24,8 +24,14 @@ extension MachineClient: DependencyKey {
         refundDelay: .milliseconds(800)
     )
 
-    // Until the Bluetooth code exists, devices use the simulated machine too.
-    static let liveValue = previewValue
+    // The Simulator has no Bluetooth, so it gets the simulated machine.
+    static let liveValue: MachineClient = {
+        #if targetEnvironment(simulator)
+        previewValue
+        #else
+        .live()
+        #endif
+    }()
 
     static let testValue = Self()
 }

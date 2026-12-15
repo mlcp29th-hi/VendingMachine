@@ -22,6 +22,7 @@ struct AppFeatureTests {
         } withDependencies: {
             $0.continuousClock = TestClock()
             $0.machineClient.connect = { #expect($0 == machine.id) }
+            $0.machineClient.events = { .finished }
         }
 
         await store.send(\.connect.machineTapped, machine.id) {
@@ -29,5 +30,35 @@ struct AppFeatureTests {
         }
         await store.receive(\.connect.connected)
         await store.receive(\.connect.delegate.connected) { $0 = .login(LoginFeature.State()) }
+    }
+
+    @Test func connectionDropsOnTheLoginScreen() async {
+        let machine = DiscoveredMachine(id: UUID(0), name: "HMSoft")
+        let (events, continuation) = AsyncStream.makeStream(of: MachineEvent.self)
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(machines: [machine]))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = TestClock()
+            $0.machineClient.connect = { _ in }
+            $0.machineClient.events = { events }
+        }
+        await store.send(\.connect.machineTapped, machine.id) {
+            $0.modify(\.connect) { $0.connectingID = machine.id }
+        }
+        await store.receive(\.connect.connected)
+        await store.receive(\.connect.delegate.connected) { $0 = .login(LoginFeature.State()) }
+
+        continuation.yield(.disconnected)
+
+        await store.receive(\.machineEvent) {
+            $0 = .connect(ConnectFeature.State(notice: .connectionLost))
+        }
+        #expect(
+            ConnectFeature.Notice.connectionLost.message
+                == "Connection to the machine was lost."
+        )
+        continuation.finish()
     }
 }

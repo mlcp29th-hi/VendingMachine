@@ -16,16 +16,30 @@ struct AppFeature {
     enum Action {
         case connect(ConnectFeature.Action)
         case login(LoginFeature.Action)
+        case machineEvent(MachineEvent)
     }
+
+    private enum CancelID { case events }
+
+    @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
             case .connect(.delegate(.connected)):
                 state = .login(LoginFeature.State())
-                return .none
+                return .run { send in
+                    for await event in machineClient.events() {
+                        await send(.machineEvent(event))
+                    }
+                }
+                .cancellable(id: CancelID.events, cancelInFlight: true)
 
-            case .connect, .login:
+            case .machineEvent(.disconnected):
+                state = .connect(ConnectFeature.State(notice: .connectionLost))
+                return .cancel(id: CancelID.events)
+
+            case .connect, .login, .machineEvent:
                 return .none
             }
         }

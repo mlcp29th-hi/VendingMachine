@@ -53,8 +53,8 @@ flowchart LR
 
 ## 8. Return when the connection is lost
 
-- [ ] 8.1 RED: test `AppFeature` for *Connection drops on the login screen*
-- [ ] 8.2 GREEN: subscribe to `events` in `AppFeature` and return to the connection screen with the message
+- [x] 8.1 RED: test `AppFeature` for *Connection drops on the login screen*
+- [x] 8.2 GREEN: subscribe to `events` in `AppFeature` and return to the connection screen with the message
 
 ## 9. Disconnect from the login screen
 

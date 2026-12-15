@@ -11,6 +11,8 @@ context: |
   Run unit tests on macOS, which needs no simulator. xcodebuild output omits why a test failed,
   so read failureText in the result bundle summary:
   R="$(mktemp -d)/unit.xcresult"; xcodebuild test -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=macOS' -only-testing:VendingMachineTests -resultBundlePath "$R" -quiet; xcrun xcresulttool get test-results summary --path "$R"
+  Commit titles follow Conventional Commits without a scope, in at most 50 characters including the type:
+  "feat: reject unsupported coins", not "feat(coins): reject unsupported coins".
 
 # Per-artifact rules
 rules:
@@ -24,6 +26,7 @@ rules:
     - Make the failing test and the implementation separate checkboxes, labelled RED, GREEN and REFACTOR
     - Name the spec scenario that each RED task covers, and cover every scenario with a RED task
     - Do not collect tests into a final testing section
+    - Make each numbered task group one behavior, small enough to be a single commit
     - Work with no testable behavior (project settings, assets, pure layout) needs no RED task, but say how it will be checked
     - End with a task that runs the full unit test suite
 
@@ -37,6 +40,10 @@ operations:
       - Never weaken, skip or delete a test to get a pass. If a test is wrong, explain why and fix it as its own step
       - When fixing a bug, first add a test that reproduces it
       - Report the failing and passing test results for each RED and GREEN pair
+      - Commit as you go, never as one large commit at the end. Commit the planning artifacts on their own first, then make one commit per task group once its GREEN task passes
+      - Keep a test and the code that passes it in the same commit, so that every commit passes all unit tests. Commit each REFACTOR separately
+      - Include the ticked checkboxes in tasks.md with the work they describe, stage only files that belong to the commit, and finish with nothing from the change uncommitted
+      - Check that each commit title is at most 50 characters and has no scope before committing
   archive:
     guidance:
       - Run all unit tests before archiving, and report any failure instead of archiving

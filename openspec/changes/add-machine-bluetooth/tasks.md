@@ -69,8 +69,8 @@ flowchart LR
 
 ## 11. Log in
 
-- [ ] 11.1 RED: test `LoginFeature` for *Wrong name or PIN* and *Repeated tap*, and `AppFeature` for *Login succeeds*
-- [ ] 11.2 GREEN: implement logging in, with a `ShopFeature` that holds the name and balance
+- [x] 11.1 RED: test `LoginFeature` for *Wrong name or PIN* and *Repeated tap*, and `AppFeature` for *Login succeeds*
+- [x] 11.2 GREEN: implement logging in, with a `ShopFeature` that holds the name and balance
 
 ## 12. Register
 

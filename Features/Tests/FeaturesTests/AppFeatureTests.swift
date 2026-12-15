@@ -62,6 +62,26 @@ struct AppFeatureTests {
         continuation.finish()
     }
 
+    @Test func loginSucceeds() async {
+        let store = TestStore(
+            initialState: .login(LoginFeature.State(name: "alice", pin: "1234"))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.machineClient.login = { name, pin in
+                #expect(name == "alice")
+                #expect(pin == "1234")
+                return 50
+            }
+        }
+
+        await store.send(\.login.loginTapped) { $0.modify(\.login) { $0.isWorking = true } }
+        await store.receive(\.login.loggedIn)
+        await store.receive(\.login.delegate.authenticated) {
+            $0 = .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        }
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

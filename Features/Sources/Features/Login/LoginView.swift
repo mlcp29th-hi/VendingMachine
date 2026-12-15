@@ -16,8 +16,11 @@ struct LoginView: View {
                 } footer: {
                     Text("A name has 1 to 8 letters or digits. A PIN has 4 digits.")
                 }
+                if let message = store.message {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                }
                 Section {
-                    Button("Log In") {}
+                    Button("Log In") { store.send(.loginTapped) }
                         .disabled(!store.canSubmit)
                     Button("Register") {}
                         .disabled(!store.canSubmit)

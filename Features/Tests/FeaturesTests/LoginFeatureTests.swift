@@ -19,4 +19,42 @@ struct LoginFeatureTests {
     func invalidPINs(pin: String) {
         #expect(!LoginFeature.State(name: "ALICE", pin: pin).canSubmit)
     }
+
+    @Test func wrongNameOrPIN() async {
+        let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
+            LoginFeature()
+        } withDependencies: {
+            $0.machineClient.login = { _, _ in throw MachineError.refused }
+        }
+
+        await store.send(.loginTapped) { $0.isWorking = true }
+        await store.receive(\.failed) {
+            $0.isWorking = false
+            $0.message = "Wrong name or PIN."
+        }
+        #expect(store.state.canSubmit)
+    }
+
+    @Test func repeatedTap() async {
+        let requests = LockIsolated(0)
+        let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
+            LoginFeature()
+        } withDependencies: {
+            $0.machineClient.login = { _, _ in
+                requests.withValue { $0 += 1 }
+                try await Task.never()
+                return 0
+            }
+        }
+
+        let login = await store.send(.loginTapped) { $0.isWorking = true }
+        #expect(!store.state.canSubmit)
+        await store.send(.loginTapped)
+        await store.send(.registerTapped)
+
+        await eventually { requests.value >= 1 }
+        await settle()
+        #expect(requests.value == 1)
+        await login.cancel()
+    }
 }

@@ -7,6 +7,7 @@ struct AppFeature {
     enum State: Equatable {
         case connect(ConnectFeature.State)
         case login(LoginFeature.State)
+        case shop(ShopFeature.State)
 
         init() {
             self = .connect(ConnectFeature.State())
@@ -16,6 +17,7 @@ struct AppFeature {
     enum Action {
         case connect(ConnectFeature.Action)
         case login(LoginFeature.Action)
+        case shop(ShopFeature.Action)
         case machineEvent(MachineEvent)
     }
 
@@ -47,11 +49,16 @@ struct AppFeature {
                 state = .connect(ConnectFeature.State(notice: .connectionLost))
                 return .cancel(id: CancelID.events)
 
-            case .connect, .login, .machineEvent:
+            case let .login(.delegate(.authenticated(name, balance))):
+                state = .shop(ShopFeature.State(name: name, balance: balance))
+                return .none
+
+            case .connect, .login, .shop, .machineEvent:
                 return .none
             }
         }
         .ifCaseLet(\.connect, action: \.connect) { ConnectFeature() }
         .ifCaseLet(\.login, action: \.login) { LoginFeature() }
+        .ifCaseLet(\.shop, action: \.shop) { ShopFeature() }
     }
 }

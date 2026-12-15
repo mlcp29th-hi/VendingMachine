@@ -14,6 +14,10 @@ struct AppView: View {
             if let store = store.scope(state: \.login, action: \.login) {
                 LoginView(store: store)
             }
+        case .shop:
+            if let store = store.scope(state: \.shop, action: \.shop) {
+                ShopView(store: store)
+            }
         }
     }
 }

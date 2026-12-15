@@ -61,4 +61,20 @@ struct AppFeatureTests {
         )
         continuation.finish()
     }
+
+    @Test func wrongMachineChosen() async {
+        let disconnected = LockIsolated(false)
+        let store = TestStore(initialState: .login(LoginFeature.State())) {
+            AppFeature()
+        } withDependencies: {
+            $0.machineClient.disconnect = { disconnected.setValue(true) }
+        }
+
+        await store.send(\.login.disconnectTapped)
+        await store.receive(\.login.delegate.disconnectRequested) {
+            $0 = .connect(ConnectFeature.State())
+        }
+        await store.finish()
+        #expect(disconnected.value)
+    }
 }

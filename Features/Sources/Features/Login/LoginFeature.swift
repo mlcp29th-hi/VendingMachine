@@ -6,9 +6,24 @@ struct LoginFeature {
     @ObservableState
     struct State: Equatable {}
 
-    enum Action {}
+    @CasePathable
+    enum Delegate: Equatable {
+        case disconnectRequested
+    }
+
+    enum Action {
+        case disconnectTapped
+        case delegate(Delegate)
+    }
 
     var body: some ReducerOf<Self> {
-        EmptyReducer()
+        Reduce { _, action in
+            switch action {
+            case .disconnectTapped:
+                return .send(.delegate(.disconnectRequested))
+            case .delegate:
+                return .none
+            }
+        }
     }
 }

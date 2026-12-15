@@ -35,6 +35,14 @@ struct AppFeature {
                 }
                 .cancellable(id: CancelID.events, cancelInFlight: true)
 
+            case .login(.delegate(.disconnectRequested)):
+                state = .connect(ConnectFeature.State())
+                // Stop listening first, so that closing the link is not reported as a loss.
+                return .concatenate(
+                    .cancel(id: CancelID.events),
+                    .run { _ in await machineClient.disconnect() }
+                )
+
             case .machineEvent(.disconnected):
                 state = .connect(ConnectFeature.State(notice: .connectionLost))
                 return .cancel(id: CancelID.events)

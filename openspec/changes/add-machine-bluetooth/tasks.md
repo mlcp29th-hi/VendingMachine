@@ -58,8 +58,8 @@ flowchart LR
 
 ## 9. Disconnect from the login screen
 
-- [ ] 9.1 RED: test `AppFeature` for *Wrong machine chosen*
-- [ ] 9.2 GREEN: implement disconnecting in `LoginFeature` and `AppFeature`
+- [x] 9.1 RED: test `AppFeature` for *Wrong machine chosen*
+- [x] 9.2 GREEN: implement disconnecting in `LoginFeature` and `AppFeature`
 
 ## 10. Check credentials
 

@@ -17,7 +17,16 @@ struct MachineClient: Sendable {
     var logout: @Sendable () async throws -> Void
 }
 
-extension MachineClient: TestDependencyKey {
+extension MachineClient: DependencyKey {
+    static let previewValue = Self.simulated(
+        latency: .milliseconds(300),
+        dispensingTime: .milliseconds(3200),
+        refundDelay: .milliseconds(800)
+    )
+
+    // Until the Bluetooth code exists, devices use the simulated machine too.
+    static let liveValue = previewValue
+
     static let testValue = Self()
 }
 

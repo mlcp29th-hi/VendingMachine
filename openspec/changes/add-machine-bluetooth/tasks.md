@@ -120,9 +120,9 @@ flowchart LR
 
 ## 21. Simulate a machine
 
-- [ ] 21.1 RED: test `MachineClient.simulated`: a new account has $50, buying item 1 leaves $40, and buying item 4 is refunded. This is a development aid, so no spec scenario covers it
-- [ ] 21.2 GREEN: implement it and use it for previews and the iOS Simulator
-- [ ] 21.3 Run the app in the Simulator and check connecting, registering, buying items 1 and 4, and logging out
+- [x] 21.1 RED: test `MachineClient.simulated`: a new account has $50, buying item 1 leaves $40, and buying item 4 is refunded. This is a development aid, so no spec scenario covers it
+- [x] 21.2 GREEN: implement it and use it for previews and the iOS Simulator
+- [x] 21.3 Run the app in the Simulator and check connecting, registering, buying items 1 and 4, and logging out
 
 ## 22. Connect over real Bluetooth
 

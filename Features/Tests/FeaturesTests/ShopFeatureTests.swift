@@ -153,4 +153,38 @@ struct ShopFeatureTests {
         await store.send(.balanceChecked(50))
         #expect(store.state.balance == 40)
     }
+
+    @Test func soldOutItem() async {
+        let store = makeStore(balance: 50) { _ in 40 }
+        await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
+        await store.receive(\.purchaseAccepted) {
+            $0.balance = 40
+            $0.purchase = .dispensing(1)
+        }
+
+        await store.send(.refunded(balance: 50)) {
+            $0.balance = 50
+            $0.purchase = .refunded(1)
+        }
+        #expect(
+            store.state.purchaseMessage == "Item 1 could not be dispensed. Your money was refunded."
+        )
+        #expect(store.state.canBuy(Item.all[0]))
+    }
+
+    @Test func refundIsHandledBeforeTheAcceptance() async {
+        let (gate, openGate) = AsyncStream.makeStream(of: Void.self)
+        let store = makeStore(balance: 50) { _ in
+            for await _ in gate { break }
+            return 40
+        }
+        await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
+
+        await store.send(.refunded(balance: 50)) { $0.purchase = .refunded(1) }
+        openGate.yield()
+        await store.receive(\.purchaseAccepted)
+
+        #expect(store.state.balance == 50)
+        #expect(store.state.purchase == .refunded(1))
+    }
 }

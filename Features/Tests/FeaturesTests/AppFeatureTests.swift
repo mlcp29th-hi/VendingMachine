@@ -163,6 +163,24 @@ struct AppFeatureTests {
         }
     }
 
+    @Test func refundEventReachesTheShop() async {
+        let store = TestStore(
+            initialState: .shop(
+                ShopFeature.State(name: "ALICE", balance: 40, purchase: .dispensing(1))
+            )
+        ) {
+            AppFeature()
+        }
+
+        await store.send(.machineEvent(.refunded(balance: 50)))
+        await store.receive(\.shop.refunded) {
+            $0.modify(\.shop) {
+                $0.balance = 50
+                $0.purchase = .refunded(1)
+            }
+        }
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

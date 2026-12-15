@@ -105,8 +105,8 @@ flowchart LR
 
 ## 18. Report refunds
 
-- [ ] 18.1 RED: test `AppFeature` for *Sold-out item* and *Refund is handled before the acceptance*
-- [ ] 18.2 GREEN: pass refund events to `ShopFeature` and show the message
+- [x] 18.1 RED: test `AppFeature` for *Sold-out item* and *Refund is handled before the acceptance*
+- [x] 18.2 GREEN: pass refund events to `ShopFeature` and show the message
 
 ## 19. Explain refused purchases
 

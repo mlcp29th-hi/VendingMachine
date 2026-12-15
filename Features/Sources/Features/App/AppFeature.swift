@@ -63,6 +63,10 @@ struct AppFeature {
                 state = .login(LoginFeature.State(message: Self.machineLoggedOutMessage))
                 return .cancel(id: ShopFeature.CancelID.balanceChecks)
 
+            case let .machineEvent(.refunded(balance)):
+                guard case .shop = state else { return .none }
+                return .send(.shop(.refunded(balance: balance)))
+
             case .connect, .login, .shop, .machineEvent:
                 return .none
             }

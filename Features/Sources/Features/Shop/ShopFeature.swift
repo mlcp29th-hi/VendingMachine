@@ -9,6 +9,8 @@ struct ShopFeature {
         case buying(Item.ID)
         /// Paid, and the machine is dispensing it.
         case dispensing(Item.ID)
+        /// The item could not be dispensed, and the machine gave the money back.
+        case refunded(Item.ID)
     }
 
     @ObservableState
@@ -20,7 +22,7 @@ struct ShopFeature {
         var isPurchaseInProgress: Bool {
             switch purchase {
             case .buying, .dispensing: true
-            case nil: false
+            case .refunded, nil: false
             }
         }
 
@@ -33,6 +35,7 @@ struct ShopFeature {
             switch purchase {
             case let .buying(item): "Buying item \(item)…"
             case let .dispensing(item): "Item \(item) is being dispensed."
+            case let .refunded(item): "Item \(item) could not be dispensed. Your money was refunded."
             case nil: nil
             }
         }
@@ -70,6 +73,7 @@ struct ShopFeature {
         case purchaseAccepted(item: Item.ID, balance: Int)
         case purchaseFailed(MachineError)
         case dispensingFinished
+        case refunded(balance: Int)
         case logoutTapped
         case logoutFinished
         case delegate(Delegate)
@@ -147,6 +151,16 @@ struct ShopFeature {
             case .dispensingFinished:
                 if case .dispensing = state.purchase { state.purchase = nil }
                 return .none
+
+            case let .refunded(balance):
+                // The refund and the purchase's reply come from different sources, so either can
+                // arrive first. `purchaseAccepted` ignores its reply once the purchase is refunded.
+                state.balance = balance
+                switch state.purchase {
+                case let .buying(item), let .dispensing(item): state.purchase = .refunded(item)
+                case .refunded, nil: break
+                }
+                return .cancel(id: CancelID.dispensing)
 
             case .purchaseFailed:
                 return .none

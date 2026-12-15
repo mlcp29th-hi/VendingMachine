@@ -32,6 +32,8 @@
 		5D3F405630D1268700F90D0D /* VendingMachine.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VendingMachine.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5D3F406530D1268800F90D0D /* VendingMachineTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VendingMachineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5D3F406F30D1268800F90D0D /* VendingMachineUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VendingMachineUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D3F408230D16AAC00F90D0D /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
+		5D3F408330D16AAC00F90D0D /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,6 +50,11 @@
 		5D3F407230D1268800F90D0D /* VendingMachineUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = VendingMachineUITests;
+			sourceTree = "<group>";
+		};
+		5D3F40A430D16BB500F90D0D /* openspec */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = openspec;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -82,6 +89,9 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F60718293A4B5C /* Features */,
+				5D3F408230D16AAC00F90D0D /* AGENTS.md */,
+				5D3F408330D16AAC00F90D0D /* CLAUDE.md */,
+				5D3F40A430D16BB500F90D0D /* openspec */,
 				5D3F405830D1268700F90D0D /* VendingMachine */,
 				5D3F406830D1268800F90D0D /* VendingMachineTests */,
 				5D3F407230D1268800F90D0D /* VendingMachineUITests */,

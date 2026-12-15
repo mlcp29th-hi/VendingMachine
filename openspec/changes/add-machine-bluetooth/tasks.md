@@ -48,8 +48,8 @@ flowchart LR
 
 ## 7. Connect to a machine
 
-- [ ] 7.1 RED: test `ConnectFeature` for *Connection fails*, *Connection takes too long* and *Second selection while connecting*, and `AppFeature` for *Connection succeeds*
-- [ ] 7.2 GREEN: implement connecting in `ConnectFeature`, and the `screen` enum in `AppFeature` with an empty `LoginFeature`. Switch screens in `AppView`
+- [x] 7.1 RED: test `ConnectFeature` for *Connection fails*, *Connection takes too long* and *Second selection while connecting*, and `AppFeature` for *Connection succeeds*
+- [x] 7.2 GREEN: implement connecting in `ConnectFeature`, and the `screen` enum in `AppFeature` with an empty `LoginFeature`. Switch screens in `AppView`
 
 ## 8. Return when the connection is lost
 

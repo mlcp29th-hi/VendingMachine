@@ -90,4 +90,68 @@ struct ConnectFeatureTests {
             $0.problem = .poweredOff
         }
     }
+
+    @Test func connectionFails() async {
+        let store = makeStore()
+        store.dependencies.continuousClock = TestClock()
+        store.dependencies.machineClient.connect = { _ in throw MachineError.connectionFailed }
+
+        await store.send(.machineTapped(hmSoft.id)) { $0.connectingID = hmSoft.id }
+        await store.receive(\.connectionFailed) {
+            $0.connectingID = nil
+            $0.notice = .connectionFailed
+        }
+        #expect(store.state.notice?.message == "Could not connect. Try again.")
+
+        // The user can select a machine again, which clears the message.
+        await store.send(.machineTapped(team7.id)) {
+            $0.connectingID = team7.id
+            $0.notice = nil
+        }
+        await store.receive(\.connectionFailed) {
+            $0.connectingID = nil
+            $0.notice = .connectionFailed
+        }
+    }
+
+    @Test func connectionTakesTooLong() async {
+        let clock = TestClock()
+        let cancelled = LockIsolated(false)
+        let store = makeStore()
+        store.dependencies.continuousClock = clock
+        store.dependencies.machineClient.connect = { _ in
+            await withTaskCancellationHandler {
+                try? await Task.never()
+            } onCancel: {
+                cancelled.setValue(true)
+            }
+        }
+
+        await store.send(.machineTapped(hmSoft.id)) { $0.connectingID = hmSoft.id }
+        await clock.advance(by: .milliseconds(9999))
+        #expect(store.state.connectingID == hmSoft.id)
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.connectionFailed) {
+            $0.connectingID = nil
+            $0.notice = .connectionFailed
+        }
+        await store.finish()
+        #expect(cancelled.value)
+    }
+
+    @Test func secondSelectionWhileConnecting() async {
+        let attempts = LockIsolated<[DiscoveredMachine.ID]>([])
+        let store = makeStore()
+        store.dependencies.continuousClock = TestClock()
+        store.dependencies.machineClient.connect = { id in
+            attempts.withValue { $0.append(id) }
+            try await Task.never()
+        }
+
+        let connecting = await store.send(.machineTapped(hmSoft.id)) { $0.connectingID = hmSoft.id }
+        await store.send(.machineTapped(team7.id))
+        await eventually { !attempts.value.isEmpty }
+        #expect(attempts.value == [hmSoft.id])
+        await connecting.cancel()
+    }
 }

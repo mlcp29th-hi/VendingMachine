@@ -1,12 +1,14 @@
 import ComposableArchitecture
 
-/// Finds nearby vending machines.
+/// Finds nearby vending machines and connects to the one the user chooses.
 @Reducer
 struct ConnectFeature {
     @ObservableState
     struct State: Equatable {
         var machines: [DiscoveredMachine] = []
         var problem: BluetoothProblem?
+        var connectingID: DiscoveredMachine.ID?
+        var notice: Notice?
 
         var problemMessage: String? {
             switch problem {
@@ -18,11 +20,37 @@ struct ConnectFeature {
         }
     }
 
+    enum Notice: Equatable {
+        case connectionFailed
+
+        var message: String {
+            switch self {
+            case .connectionFailed: "Could not connect. Try again."
+            }
+        }
+    }
+
+    @CasePathable
+    enum Delegate: Equatable {
+        /// The machine is ready to receive commands.
+        case connected
+    }
+
     enum Action {
         case task
         case scanUpdated(ScanUpdate)
+        case machineTapped(DiscoveredMachine.ID)
+        case connected
+        case connectionFailed
+        case delegate(Delegate)
     }
 
+    private enum CancelID { case connecting }
+
+    /// Bluetooth itself never gives up on a connection attempt.
+    private static let connectionTimeout = Duration.seconds(10)
+
+    @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
@@ -43,6 +71,38 @@ struct ConnectFeature {
             case let .scanUpdated(.unavailable(problem)):
                 state.machines = []
                 state.problem = problem
+                return .none
+
+            case let .machineTapped(id):
+                guard state.connectingID == nil else { return .none }
+                state.connectingID = id
+                state.notice = nil
+                return .merge(
+                    .run { send in
+                        try await machineClient.connect(id: id)
+                        await send(.connected)
+                    } catch: { _, send in
+                        await send(.connectionFailed)
+                    },
+                    .run { send in
+                        try await clock.sleep(for: Self.connectionTimeout)
+                        await send(.connectionFailed)
+                    }
+                )
+                .cancellable(id: CancelID.connecting)
+
+            case .connected:
+                return .concatenate(
+                    .cancel(id: CancelID.connecting),
+                    .send(.delegate(.connected))
+                )
+
+            case .connectionFailed:
+                state.connectingID = nil
+                state.notice = .connectionFailed
+                return .cancel(id: CancelID.connecting)
+
+            case .delegate:
                 return .none
             }
         }

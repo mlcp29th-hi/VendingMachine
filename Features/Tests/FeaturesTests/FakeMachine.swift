@@ -38,7 +38,10 @@ final class FakeMachine: Sendable {
 }
 
 /// Waits until the condition holds, and gives up after about a second so that a test can fail.
-func eventually(_ condition: () -> Bool) async {
+func eventually(
+    isolation: isolated (any Actor)? = #isolation,
+    _ condition: () -> Bool
+) async {
     for _ in 0..<1000 where !condition() {
         try? await Task.sleep(for: .milliseconds(1))
     }

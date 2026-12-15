@@ -7,9 +7,19 @@ struct ConnectView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let notice = store.notice {
+                    Label(notice.message, systemImage: "exclamationmark.triangle")
+                }
                 Section {
                     ForEach(store.machines) { machine in
-                        Text(machine.displayName)
+                        Button {
+                            store.send(.machineTapped(machine.id))
+                        } label: {
+                            LabeledContent(machine.displayName) {
+                                if store.connectingID == machine.id { ProgressView() }
+                            }
+                        }
+                        .disabled(store.connectingID != nil)
                     }
                 } header: {
                     HStack {

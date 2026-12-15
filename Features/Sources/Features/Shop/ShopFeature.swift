@@ -19,9 +19,36 @@ struct ShopFeature {
         }
     }
 
-    enum Action {}
+    enum CancelID { case balanceChecks }
+
+    /// The machine does not announce coins inserted or purchases made at the machine.
+    private static let checkInterval = Duration.seconds(2)
+
+    enum Action {
+        case task
+        case balanceChecked(Int)
+    }
+
+    @Dependency(\.continuousClock) private var clock
+    @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
-        EmptyReducer()
+        Reduce { state, action in
+            switch action {
+            case .task:
+                return .run { send in
+                    for await _ in clock.timer(interval: Self.checkInterval) {
+                        if let balance = try? await machineClient.balance() {
+                            await send(.balanceChecked(balance))
+                        }
+                    }
+                }
+                .cancellable(id: CancelID.balanceChecks, cancelInFlight: true)
+
+            case let .balanceChecked(balance):
+                state.balance = balance
+                return .none
+            }
+        }
     }
 }

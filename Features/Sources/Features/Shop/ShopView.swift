@@ -23,6 +23,7 @@ struct ShopView: View {
                 }
             }
             .navigationTitle(store.name)
+            .task { await store.send(.task).finish() }
         }
     }
 }

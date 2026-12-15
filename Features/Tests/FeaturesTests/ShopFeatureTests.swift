@@ -30,4 +30,24 @@ struct ShopFeatureTests {
         #expect(state.hint == "Insert coins at the machine to add money.")
         #expect(state.availableItems.isEmpty)
     }
+
+    @Test func coinInsertedAtTheMachine() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: ShopFeature.State(name: "ALICE", balance: 0)) {
+            ShopFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.balance = { 10 }
+        }
+
+        let checks = await store.send(.task)
+        await clock.advance(by: .milliseconds(1999))
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.balanceChecked) { $0.balance = 10 }
+        #expect(store.state.availableItems.map(\.id) == [1, 2])
+
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.balanceChecked)
+        await checks.cancel()
+    }
 }

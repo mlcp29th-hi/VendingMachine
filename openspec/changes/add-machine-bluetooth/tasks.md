@@ -85,8 +85,8 @@ flowchart LR
 
 ## 14. Keep the balance current
 
-- [ ] 14.1 RED: test `ShopFeature` with a `TestClock` for *Coin inserted at the machine*
-- [ ] 14.2 GREEN: implement the 2-second balance check
+- [x] 14.1 RED: test `ShopFeature` with a `TestClock` for *Coin inserted at the machine*
+- [x] 14.2 GREEN: implement the 2-second balance check
 
 ## 15. Log out
 

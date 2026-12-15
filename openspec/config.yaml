@@ -1,32 +1,42 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Constraints that guide OpenSpec artifacts and workflows.
+# Keep general documentation and facts discoverable from the code out.
+context: |
+  Development is test-driven: behavior changes start with a failing test (red),
+  then the least code that passes it (green), then cleanup with tests passing (refactor).
+  Put business logic in types that can be tested without SwiftUI or a persistent store.
+  Unit tests use Swift Testing (@Test, #expect) in VendingMachineTests.
+  XCTest is only for UI tests in VendingMachineUITests.
+  Run unit tests on macOS, which needs no simulator. xcodebuild output omits why a test failed,
+  so read failureText in the result bundle summary:
+  R="$(mktemp -d)/unit.xcresult"; xcodebuild test -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=macOS' -only-testing:VendingMachineTests -resultBundlePath "$R" -quiet; xcrun xcresulttool get test-results summary --path "$R"
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+# Per-artifact rules
+rules:
+  specs:
+    - Write each scenario so it maps directly to at least one automated test, with concrete inputs and expected results
+    - Cover edge and failure cases as scenarios, not only the happy path
+  design:
+    - State how the new behavior will be tested, including any seams needed for time, randomness, or persistence
+  tasks:
+    - Order the work for each behavior as a failing test first, then the implementation, then a refactor if one is needed
+    - Make the failing test and the implementation separate checkboxes, labelled RED, GREEN and REFACTOR
+    - Name the spec scenario that each RED task covers, and cover every scenario with a RED task
+    - Do not collect tests into a final testing section
+    - Work with no testable behavior (project settings, assets, pure layout) needs no RED task, but say how it will be checked
+    - End with a task that runs the full unit test suite
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+# Advisory guidance for apply and archive
+operations:
+  apply:
+    guidance:
+      - For a RED task, run the new test and confirm it fails on its expectation before completing the task. A compile error does not count, so add a minimal stub if a type or method is missing
+      - For a GREEN task, write only enough code to pass the failing test, then run all unit tests
+      - For a REFACTOR task, change structure and not behavior, and keep all unit tests passing
+      - Never weaken, skip or delete a test to get a pass. If a test is wrong, explain why and fix it as its own step
+      - When fixing a bug, first add a test that reproduces it
+      - Report the failing and passing test results for each RED and GREEN pair
+  archive:
+    guidance:
+      - Run all unit tests before archiving, and report any failure instead of archiving

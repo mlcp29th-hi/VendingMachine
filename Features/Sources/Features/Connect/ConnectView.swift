@@ -19,6 +19,16 @@ struct ConnectView: View {
                     }
                 }
             }
+            .overlay {
+                if let message = store.problemMessage {
+                    ContentUnavailableView(
+                        "Bluetooth unavailable",
+                        systemImage: "antenna.radiowaves.left.and.right.slash",
+                        description: Text(message)
+                    )
+                    .background(Color(.systemGroupedBackground))
+                }
+            }
             .navigationTitle("Vending Machine")
         }
         .task { await store.send(.task).finish() }
@@ -37,5 +47,11 @@ struct ConnectView: View {
                 ]))
             }
         }
+    })
+}
+
+#Preview("Bluetooth is off") {
+    ConnectView(store: Store(initialState: ConnectFeature.State(problem: .poweredOff)) {
+        EmptyReducer()
     })
 }

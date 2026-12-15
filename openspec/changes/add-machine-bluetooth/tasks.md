@@ -43,8 +43,8 @@ flowchart LR
 
 ## 6. Explain unavailable Bluetooth
 
-- [ ] 6.1 RED: test `ConnectFeature` for *Bluetooth is off*, *Permission is denied*, *Device has no Bluetooth* and *Bluetooth is turned on afterwards*
-- [ ] 6.2 GREEN: implement the messages and show them in `ConnectView`, checking each in a preview
+- [x] 6.1 RED: test `ConnectFeature` for *Bluetooth is off*, *Permission is denied*, *Device has no Bluetooth* and *Bluetooth is turned on afterwards*
+- [x] 6.2 GREEN: implement the messages and show them in `ConnectView`, checking each in a preview
 
 ## 7. Connect to a machine
 

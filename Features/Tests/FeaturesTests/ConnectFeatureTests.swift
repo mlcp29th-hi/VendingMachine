@@ -45,4 +45,49 @@ struct ConnectFeatureTests {
 
         #expect(store.state.machines.map(\.displayName) == ["Unnamed machine"])
     }
+
+    @Test func bluetoothIsOff() async {
+        let store = makeStore(scan: .unavailable(.poweredOff))
+        await store.send(.task)
+        await store.receive(\.scanUpdated) { $0.problem = .poweredOff }
+        #expect(store.state.problemMessage == "Turn on Bluetooth to find vending machines.")
+    }
+
+    @Test func permissionIsDenied() async {
+        let store = makeStore(scan: .unavailable(.unauthorized))
+        await store.send(.task)
+        await store.receive(\.scanUpdated) { $0.problem = .unauthorized }
+        #expect(
+            store.state.problemMessage
+                == "Allow Bluetooth access in Settings to find vending machines."
+        )
+    }
+
+    @Test func deviceHasNoBluetooth() async {
+        let store = makeStore(scan: .unavailable(.unsupported))
+        await store.send(.task)
+        await store.receive(\.scanUpdated) { $0.problem = .unsupported }
+        #expect(store.state.problemMessage == "This device does not support Bluetooth.")
+    }
+
+    @Test func bluetoothIsTurnedOnAfterwards() async {
+        let store = makeStore(scan: .unavailable(.poweredOff), .machines([hmSoft]))
+        await store.send(.task)
+        await store.receive(\.scanUpdated) { $0.problem = .poweredOff }
+        await store.receive(\.scanUpdated) {
+            $0.problem = nil
+            $0.machines = [hmSoft]
+        }
+        #expect(store.state.problemMessage == nil)
+    }
+
+    @Test func bluetoothIsTurnedOffWhileSearching() async {
+        let store = makeStore(scan: .machines([hmSoft]), .unavailable(.poweredOff))
+        await store.send(.task)
+        await store.receive(\.scanUpdated) { $0.machines = [hmSoft] }
+        await store.receive(\.scanUpdated) {
+            $0.machines = []
+            $0.problem = .poweredOff
+        }
+    }
 }

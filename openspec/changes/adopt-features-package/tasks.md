@@ -15,8 +15,8 @@ Commit: `build: add Features package with TCA`
 
 Commit: `build: limit all targets to iOS`
 
-- [ ] 2.1 In all six build configurations in `VendingMachine.xcodeproj/project.pbxproj`, set `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"`, `TARGETED_DEVICE_FAMILY = "1,2"` and `SDKROOT = iphoneos`, and remove `MACOSX_DEPLOYMENT_TARGET` and `XROS_DEPLOYMENT_TARGET`. Check: `xcodebuild -list -project VendingMachine.xcodeproj` still parses the project, and `xcodebuild -showdestinations -project VendingMachine.xcodeproj -scheme VendingMachine` lists no macOS or visionOS destination.
-- [ ] 2.2 Check that the unchanged template app still builds: `xcodebuild build -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` succeeds, and the unit test command from `AGENTS.md` still reports 1 passed.
+- [x] 2.1 In all six build configurations in `VendingMachine.xcodeproj/project.pbxproj`, set `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"`, `TARGETED_DEVICE_FAMILY = "1,2"` and `SDKROOT = iphoneos`, and remove `MACOSX_DEPLOYMENT_TARGET` and `XROS_DEPLOYMENT_TARGET`. Check: `xcodebuild -list -project VendingMachine.xcodeproj` still parses the project, and `xcodebuild -showdestinations -project VendingMachine.xcodeproj -scheme VendingMachine` lists no macOS or visionOS destination.
+- [x] 2.2 Check that the unchanged template app still builds: `xcodebuild build -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=iOS Simulator,name=iPhone 17 Pro'` succeeds, and the unit test command from `AGENTS.md` still reports 1 passed.
 
 ## 3. App runs from the Features package
 

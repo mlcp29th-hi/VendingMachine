@@ -7,15 +7,15 @@ struct AppView: View {
     var body: some View {
         switch store.state {
         case .connect:
-            if let store = store.scope(state: \.connect, action: \.connect) {
+            if let store = store.scope(\.connect, action: \.connect) {
                 ConnectView(store: store)
             }
         case .login:
-            if let store = store.scope(state: \.login, action: \.login) {
+            if let store = store.scope(\.login, action: \.login) {
                 LoginView(store: store)
             }
         case .shop:
-            if let store = store.scope(state: \.shop, action: \.shop) {
+            if let store = store.scope(\.shop, action: \.shop) {
                 ShopView(store: store)
             }
         }

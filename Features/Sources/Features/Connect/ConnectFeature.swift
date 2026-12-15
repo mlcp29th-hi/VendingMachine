@@ -98,7 +98,7 @@ struct ConnectFeature {
                 .cancellable(id: CancelID.connecting)
 
             case .connected:
-                return .concatenate(
+                return .merge(
                     .cancel(id: CancelID.connecting),
                     .send(.delegate(.connected))
                 )

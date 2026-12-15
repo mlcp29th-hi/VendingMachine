@@ -42,7 +42,7 @@ struct AppFeature {
             case .login(.delegate(.disconnectRequested)):
                 state = .connect(ConnectFeature.State())
                 // Stop listening first, so that closing the link is not reported as a loss.
-                return .concatenate(
+                return .merge(
                     .cancel(id: CancelID.events),
                     .run { _ in await machineClient.disconnect() }
                 )

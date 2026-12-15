@@ -102,6 +102,48 @@ struct AppFeatureTests {
         }
     }
 
+    @Test func logout() async {
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.machineClient.logout = {}
+        }
+
+        await store.send(\.shop.logoutTapped)
+        await store.receive(\.shop.logoutFinished)
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+    }
+
+    @Test func checksStopAfterLoggingOut() async {
+        let clock = TestClock()
+        let checks = LockIsolated(0)
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.logout = {}
+            $0.machineClient.balance = {
+                checks.withValue { $0 += 1 }
+                return 50
+            }
+        }
+
+        await store.send(\.shop.task)
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.balanceChecked)
+        await store.send(\.shop.logoutTapped)
+        await store.receive(\.shop.logoutFinished)
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+
+        let before = checks.value
+        await clock.advance(by: .seconds(10))
+        #expect(checks.value == before)
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

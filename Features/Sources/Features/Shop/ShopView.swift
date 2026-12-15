@@ -23,6 +23,9 @@ struct ShopView: View {
                 }
             }
             .navigationTitle(store.name)
+            .toolbar {
+                Button("Log Out") { store.send(.logoutTapped) }
+            }
             .task { await store.send(.task).finish() }
         }
     }

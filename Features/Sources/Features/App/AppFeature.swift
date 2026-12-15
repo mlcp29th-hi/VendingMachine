@@ -53,6 +53,10 @@ struct AppFeature {
                 state = .shop(ShopFeature.State(name: name, balance: balance))
                 return .none
 
+            case .shop(.delegate(.loggedOut)):
+                state = .login(LoginFeature.State())
+                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+
             case .connect, .login, .shop, .machineEvent:
                 return .none
             }

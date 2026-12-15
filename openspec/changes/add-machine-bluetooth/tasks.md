@@ -90,8 +90,8 @@ flowchart LR
 
 ## 15. Log out
 
-- [ ] 15.1 RED: test `AppFeature` for *Logout* and *Checks stop after logging out*
-- [ ] 15.2 GREEN: implement logging out, with its action in `ShopView`
+- [x] 15.1 RED: test `AppFeature` for *Logout* and *Checks stop after logging out*
+- [x] 15.2 GREEN: implement logging out, with its action in `ShopView`
 
 ## 16. Notice when the machine logs the user out
 

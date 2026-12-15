@@ -24,9 +24,17 @@ struct ShopFeature {
     /// The machine does not announce coins inserted or purchases made at the machine.
     private static let checkInterval = Duration.seconds(2)
 
+    @CasePathable
+    enum Delegate: Equatable {
+        case loggedOut
+    }
+
     enum Action {
         case task
         case balanceChecked(Int)
+        case logoutTapped
+        case logoutFinished
+        case delegate(Delegate)
     }
 
     @Dependency(\.continuousClock) private var clock
@@ -47,6 +55,24 @@ struct ShopFeature {
 
             case let .balanceChecked(balance):
                 state.balance = balance
+                return .none
+
+            case .logoutTapped:
+                return .run { send in
+                    do {
+                        try await machineClient.logout()
+                    } catch MachineError.disconnected {
+                        return  // The connection event takes the user back to the connection screen.
+                    } catch {
+                        // Refused means the machine already logged the user out, as intended.
+                    }
+                    await send(.logoutFinished)
+                }
+
+            case .logoutFinished:
+                return .send(.delegate(.loggedOut))
+
+            case .delegate:
                 return .none
             }
         }

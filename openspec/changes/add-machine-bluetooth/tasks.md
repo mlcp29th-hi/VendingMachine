@@ -22,8 +22,8 @@ flowchart LR
 
 ## 2. Send one command at a time
 
-- [ ] 2.1 RED: test `MachineLink` with a fake transport for *Two commands issued together*, *Refund arrives while waiting* and *Waiting request is abandoned*
-- [ ] 2.2 GREEN: implement the `MachineLink` queue, reply matching, refund events and cancellation
+- [x] 2.1 RED: test `MachineLink` with a fake transport for *Two commands issued together*, *Refund arrives while waiting* and *Waiting request is abandoned*
+- [x] 2.2 GREEN: implement the `MachineLink` queue, reply matching, refund events and cancellation
 
 ## 3. Close the link when a reply is missing
 

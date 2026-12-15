@@ -37,9 +37,9 @@ flowchart LR
 
 ## 5. List nearby machines
 
-- [ ] 5.1 RED: test `ConnectFeature` for *Two machines are nearby* and *A machine has no name*
-- [ ] 5.2 GREEN: implement scanning in `ConnectFeature`
-- [ ] 5.3 Add `ConnectView` with the list, and check it in a preview
+- [x] 5.1 RED: test `ConnectFeature` for *Two machines are nearby* and *A machine has no name*
+- [x] 5.2 GREEN: implement scanning in `ConnectFeature`
+- [x] 5.3 Add `ConnectView` with the list, and check it in a preview
 
 ## 6. Explain unavailable Bluetooth
 

@@ -31,6 +31,11 @@ extension DependencyValues {
 struct DiscoveredMachine: Equatable, Identifiable {
     let id: UUID
     var name: String?
+
+    var displayName: String {
+        guard let name, !name.isEmpty else { return "Unnamed machine" }
+        return name
+    }
 }
 
 enum ScanUpdate: Equatable {

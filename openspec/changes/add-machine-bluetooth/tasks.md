@@ -32,8 +32,8 @@ flowchart LR
 
 ## 4. Define the machine client
 
-- [ ] 4.1 RED: test the link-backed `MachineClient` endpoints: the exact text sent for each command, with names in uppercase, and the error for each refusal. Covers the machine's side of *Name is taken*, *Machine is full* and *Machine is busy*
-- [ ] 4.2 GREEN: add `MachineClient` as a `@DependencyClient` and map its command endpoints onto `MachineLink`
+- [x] 4.1 RED: test the link-backed `MachineClient` endpoints: the exact text sent for each command, with names in uppercase, and the error for each refusal. Covers the machine's side of *Name is taken*, *Machine is full* and *Machine is busy*
+- [x] 4.2 GREEN: add `MachineClient` as a `@DependencyClient` and map its command endpoints onto `MachineLink`
 
 ## 5. List nearby machines
 

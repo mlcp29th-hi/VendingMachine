@@ -1,0 +1,45 @@
+import ComposableArchitecture
+import Foundation
+
+/// Operates a vending machine over Bluetooth.
+///
+/// Commands that return an `Int` return the account's new balance. They throw `MachineError`.
+@DependencyClient
+struct MachineClient: Sendable {
+    var scan: @Sendable () -> AsyncStream<ScanUpdate> = { .finished }
+    var connect: @Sendable (_ id: DiscoveredMachine.ID) async throws -> Void
+    var disconnect: @Sendable () async -> Void
+    var events: @Sendable () -> AsyncStream<MachineEvent> = { .finished }
+    var register: @Sendable (_ name: String, _ pin: String) async throws -> Int
+    var login: @Sendable (_ name: String, _ pin: String) async throws -> Int
+    var balance: @Sendable () async throws -> Int
+    var buy: @Sendable (_ item: Int) async throws -> Int
+    var logout: @Sendable () async throws -> Void
+}
+
+extension MachineClient: TestDependencyKey {
+    static let testValue = Self()
+}
+
+extension DependencyValues {
+    var machineClient: MachineClient {
+        get { self[MachineClient.self] }
+        set { self[MachineClient.self] = newValue }
+    }
+}
+
+struct DiscoveredMachine: Equatable, Identifiable {
+    let id: UUID
+    var name: String?
+}
+
+enum ScanUpdate: Equatable {
+    case machines([DiscoveredMachine])
+    case unavailable(BluetoothProblem)
+}
+
+enum BluetoothProblem: Equatable {
+    case poweredOff
+    case unauthorized
+    case unsupported
+}

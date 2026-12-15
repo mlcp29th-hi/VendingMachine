@@ -7,15 +7,34 @@ struct ShopView: View {
     var body: some View {
         NavigationStack {
             List {
-                LabeledContent("Balance", value: "$\(store.balance)")
+                Section {
+                    LabeledContent("Balance", value: "$\(store.balance)")
+                } footer: {
+                    Text(store.hint)
+                }
+                Section("Items") {
+                    ForEach(Item.all) { item in
+                        Button {
+                        } label: {
+                            LabeledContent("Item \(item.id)", value: "$\(item.price)")
+                        }
+                        .disabled(!store.availableItems.contains(item))
+                    }
+                }
             }
             .navigationTitle(store.name)
         }
     }
 }
 
-#Preview {
-    ShopView(store: Store(initialState: ShopFeature.State(name: "ALICE", balance: 50)) {
+#Preview("No money") {
+    ShopView(store: Store(initialState: ShopFeature.State(name: "BOB", balance: 0)) {
+        ShopFeature()
+    })
+}
+
+#Preview("$10") {
+    ShopView(store: Store(initialState: ShopFeature.State(name: "ALICE", balance: 10)) {
         ShopFeature()
     })
 }

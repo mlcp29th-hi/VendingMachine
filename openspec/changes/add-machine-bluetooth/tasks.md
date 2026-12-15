@@ -79,9 +79,9 @@ flowchart LR
 
 ## 13. Show items and what is affordable
 
-- [ ] 13.1 RED: test `ShopFeature.State` for *Shop screen opens*, *Balance covers some items*, *Coin makes an item affordable* and *New account with no money*
-- [ ] 13.2 GREEN: implement `Item`, item availability and the insert-coins hint
-- [ ] 13.3 Add `ShopView` with the balance, hint and items, and check in a preview that it offers no top-up
+- [x] 13.1 RED: test `ShopFeature.State` for *Shop screen opens*, *Balance covers some items*, *Coin makes an item affordable* and *New account with no money*
+- [x] 13.2 GREEN: implement `Item`, item availability and the insert-coins hint
+- [x] 13.3 Add `ShopView` with the balance, hint and items, and check in a preview that it offers no top-up
 
 ## 14. Keep the balance current
 

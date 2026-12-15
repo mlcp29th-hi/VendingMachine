@@ -63,9 +63,9 @@ flowchart LR
 
 ## 10. Check credentials
 
-- [ ] 10.1 RED: test `Credentials` for *Valid credentials*, *Invalid names* and *Invalid PINs*, using parameterized tests
-- [ ] 10.2 GREEN: implement `Credentials` and use it in `LoginFeature` to enable the actions
-- [ ] 10.3 Add `LoginView` with the name and PIN fields and the log in, register and disconnect actions, and check it in a preview
+- [x] 10.1 RED: test `Credentials` for *Valid credentials*, *Invalid names* and *Invalid PINs*, using parameterized tests
+- [x] 10.2 GREEN: implement `Credentials` and use it in `LoginFeature` to enable the actions
+- [x] 10.3 Add `LoginView` with the name and PIN fields and the log in, register and disconnect actions, and check it in a preview
 
 ## 11. Log in
 

@@ -38,7 +38,7 @@ xcrun xcresulttool get test-results summary --path "$R"
 
 This project follows GitHub Flow. Every change reaches `main` through a pull request. Never commit or merge to `main` directly.
 
-1. Create a branch from `main`, named `<type>/<short-description>` with the same types as commits: `feat/coin-insertion`, `fix/change-rounding`.
+1. Create a branch from `main`, named `<type>/<short-description>` with the same types as commits, except that features use `feature/`: `feature/coin-insertion`, `fix/change-rounding`.
 2. Commit the work to that branch and open a pull request into `main`.
 3. If the work is an OpenSpec change, archive it on the same branch before the pull request is merged, so that `main` gets the code and the updated specs together.
 4. Merge the pull request once all unit tests pass.

@@ -1,18 +1,9 @@
 schema: spec-driven
 
-# Constraints that guide OpenSpec artifacts and workflows.
-# Keep general documentation and facts discoverable from the code out.
+# Project-wide conventions live in AGENTS.md. Keep only OpenSpec-specific rules here.
 context: |
-  Development is test-driven: behavior changes start with a failing test (red),
-  then the least code that passes it (green), then cleanup with tests passing (refactor).
-  Put business logic in types that can be tested without SwiftUI or a persistent store.
-  Unit tests use Swift Testing (@Test, #expect) in VendingMachineTests.
-  XCTest is only for UI tests in VendingMachineUITests.
-  Run unit tests on macOS, which needs no simulator. xcodebuild output omits why a test failed,
-  so read failureText in the result bundle summary:
-  R="$(mktemp -d)/unit.xcresult"; xcodebuild test -project VendingMachine.xcodeproj -scheme VendingMachine -destination 'platform=macOS' -only-testing:VendingMachineTests -resultBundlePath "$R" -quiet; xcrun xcresulttool get test-results summary --path "$R"
-  Commit titles follow Conventional Commits without a scope, in at most 50 characters including the type:
-  "feat: reject unsupported coins", not "feat(coins): reject unsupported coins".
+  Read AGENTS.md at the repository root and follow it. It defines the test-driven workflow,
+  the unit test command, and the commit and branch conventions.
 
 # Per-artifact rules
 rules:
@@ -27,23 +18,18 @@ rules:
     - Name the spec scenario that each RED task covers, and cover every scenario with a RED task
     - Do not collect tests into a final testing section
     - Make each numbered task group one behavior, small enough to be a single commit
-    - Work with no testable behavior (project settings, assets, pure layout) needs no RED task, but say how it will be checked
+    - Work with no testable behavior needs no RED task, but say how it will be checked
     - End with a task that runs the full unit test suite
 
 # Advisory guidance for apply and archive
 operations:
   apply:
     guidance:
-      - For a RED task, run the new test and confirm it fails on its expectation before completing the task. A compile error does not count, so add a minimal stub if a type or method is missing
-      - For a GREEN task, write only enough code to pass the failing test, then run all unit tests
-      - For a REFACTOR task, change structure and not behavior, and keep all unit tests passing
-      - Never weaken, skip or delete a test to get a pass. If a test is wrong, explain why and fix it as its own step
-      - When fixing a bug, first add a test that reproduces it
+      - Complete a RED task only after seeing the new test fail on its expectation, and a GREEN task only after all unit tests pass
       - Report the failing and passing test results for each RED and GREEN pair
-      - Commit as you go, never as one large commit at the end. Commit the planning artifacts on their own first, then make one commit per task group once its GREEN task passes
-      - Keep a test and the code that passes it in the same commit, so that every commit passes all unit tests. Commit each REFACTOR separately
+      - Commit the planning artifacts on their own first, then make one commit per task group once its GREEN task passes, and a separate commit for each REFACTOR
       - Include the ticked checkboxes in tasks.md with the work they describe, stage only files that belong to the commit, and finish with nothing from the change uncommitted
-      - Check that each commit title is at most 50 characters and has no scope before committing
+      - Check each commit title against the AGENTS.md format before committing
   archive:
     guidance:
       - Run all unit tests before archiving, and report any failure instead of archiving

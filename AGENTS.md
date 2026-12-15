@@ -12,17 +12,17 @@ These apply to all work in this repository. Rules specific to OpenSpec are in `o
 - Never weaken, skip or delete a test to get a pass. If a test is wrong, explain why and fix it as its own step.
 - Project settings, assets and pure layout need no failing test first, but say how you checked them.
 - Put business logic in types that can be tested without SwiftUI or a persistent store.
-- Write unit tests with Swift Testing (`@Test`, `#expect`) in `VendingMachineTests`. Use XCTest only for UI tests in `VendingMachineUITests`.
+- Write unit tests with Swift Testing (`@Test`, `#expect`) in `Features/Tests/FeaturesTests`, using TCA's `TestStore` for reducers. Use XCTest only for UI tests in `VendingMachineUITests`.
 
 ## Running unit tests
 
-Run them on macOS, which needs no simulator:
+The `Features` package is iOS-only, so `swift test` and macOS destinations do not work. Run the tests on an iOS Simulator. `-skipMacroValidation` is needed because TCA's macros have not been trusted in Xcode.
 
 ```bash
 R="$(mktemp -d)/unit.xcresult"
-xcodebuild test -project VendingMachine.xcodeproj -scheme VendingMachine \
-  -destination 'platform=macOS' -only-testing:VendingMachineTests \
-  -resultBundlePath "$R" -quiet
+cd Features && xcodebuild test -scheme Features \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -skipMacroValidation -resultBundlePath "$R" -quiet
 xcrun xcresulttool get test-results summary --path "$R"
 ```
 

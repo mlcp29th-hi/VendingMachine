@@ -110,8 +110,8 @@ flowchart LR
 
 ## 19. Explain refused purchases
 
-- [ ] 19.1 RED: test `ShopFeature` for *Machine is busy* and *Balance is too low*, and `AppFeature` for *User was logged out*
-- [ ] 19.2 GREEN: implement the busy message and the follow-up balance request
+- [x] 19.1 RED: test `ShopFeature` for *Machine is busy* and *Balance is too low*, and `AppFeature` for *User was logged out*
+- [x] 19.2 GREEN: implement the busy message and the follow-up balance request
 
 ## 20. Handle a connection lost in the shop
 

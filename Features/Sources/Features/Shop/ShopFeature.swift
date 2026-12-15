@@ -11,6 +11,8 @@ struct ShopFeature {
         case dispensing(Item.ID)
         /// The item could not be dispensed, and the machine gave the money back.
         case refunded(Item.ID)
+        case busy
+        case notEnoughMoney
     }
 
     @ObservableState
@@ -22,7 +24,7 @@ struct ShopFeature {
         var isPurchaseInProgress: Bool {
             switch purchase {
             case .buying, .dispensing: true
-            case .refunded, nil: false
+            case .refunded, .busy, .notEnoughMoney, nil: false
             }
         }
 
@@ -36,6 +38,8 @@ struct ShopFeature {
             case let .buying(item): "Buying item \(item)…"
             case let .dispensing(item): "Item \(item) is being dispensed."
             case let .refunded(item): "Item \(item) could not be dispensed. Your money was refunded."
+            case .busy: "The machine is busy. Try again."
+            case .notEnoughMoney: "Not enough money."
             case nil: nil
             }
         }
@@ -74,6 +78,7 @@ struct ShopFeature {
         case purchaseFailed(MachineError)
         case dispensingFinished
         case refunded(balance: Int)
+        case refusalExplained(balance: Int)
         case logoutTapped
         case logoutFinished
         case delegate(Delegate)
@@ -158,11 +163,36 @@ struct ShopFeature {
                 state.balance = balance
                 switch state.purchase {
                 case let .buying(item), let .dispensing(item): state.purchase = .refunded(item)
-                case .refunded, nil: break
+                case .refunded, .busy, .notEnoughMoney, nil: break
                 }
                 return .cancel(id: CancelID.dispensing)
 
+            case .purchaseFailed(.busy):
+                state.purchase = .busy
+                return .none
+
+            case .purchaseFailed(.refused):
+                // The machine gives the same reply for a low balance as for a logged-out user,
+                // so the balance tells them apart.
+                state.purchase = nil
+                return .run { send in
+                    do {
+                        await send(.refusalExplained(balance: try await machineClient.balance()))
+                    } catch let error as MachineError {
+                        await send(.balanceCheckFailed(error))
+                    } catch {
+                        return
+                    }
+                }
+
+            case let .refusalExplained(balance):
+                state.balance = balance
+                state.purchase = .notEnoughMoney
+                return .none
+
             case .purchaseFailed:
+                // A lost connection is reported by the connection event, which needs to see
+                // that the purchase was left waiting.
                 return .none
 
             case .balanceCheckFailed, .delegate:

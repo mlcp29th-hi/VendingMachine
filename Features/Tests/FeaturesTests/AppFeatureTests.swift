@@ -181,6 +181,24 @@ struct AppFeatureTests {
         }
     }
 
+    @Test func purchaseRefusedBecauseTheUserWasLoggedOut() async {
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.machineClient.buy = { _ in throw MachineError.refused }
+            $0.machineClient.balance = { throw MachineError.refused }
+        }
+
+        await store.send(\.shop.itemTapped, 1) { $0.modify(\.shop) { $0.purchase = .buying(1) } }
+        await store.receive(\.shop.purchaseFailed) { $0.modify(\.shop) { $0.purchase = nil } }
+        await store.receive(\.shop.balanceCheckFailed)
+        await store.receive(\.shop.delegate.machineLoggedOut) {
+            $0 = .login(LoginFeature.State(message: "The machine logged you out. Log in again."))
+        }
+    }
+
     @Test func wrongMachineChosen() async {
         let disconnected = LockIsolated(false)
         let store = TestStore(initialState: .login(LoginFeature.State())) {

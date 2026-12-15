@@ -187,4 +187,26 @@ struct ShopFeatureTests {
         #expect(store.state.balance == 50)
         #expect(store.state.purchase == .refunded(1))
     }
+
+    @Test func machineIsBusy() async {
+        let store = makeStore(balance: 50) { _ in throw MachineError.busy }
+        await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
+        await store.receive(\.purchaseFailed) { $0.purchase = .busy }
+        #expect(store.state.purchaseMessage == "The machine is busy. Try again.")
+        #expect(store.state.balance == 50)
+        #expect(store.state.canBuy(Item.all[0]))
+    }
+
+    @Test func balanceIsTooLow() async {
+        let store = makeStore(balance: 10) { _ in throw MachineError.refused }
+        store.dependencies.machineClient.balance = { 0 }
+
+        await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
+        await store.receive(\.purchaseFailed) { $0.purchase = nil }
+        await store.receive(\.refusalExplained) {
+            $0.balance = 0
+            $0.purchase = .notEnoughMoney
+        }
+        #expect(store.state.purchaseMessage == "Not enough money.")
+    }
 }

@@ -13,10 +13,10 @@ struct SimulatedMachineTests {
 
     @Test func buyingAnItem() async throws {
         _ = try await client.register(name: "bob", pin: "1234")
-        #expect(try await client.buy(item: 1) == 40)
+        #expect(try await client.buy(item: 1) == 30)
         #expect(try await client.buy(item: 3) == 20)
-        #expect(try await client.buy(item: 3) == 0)
-        await #expect(throws: MachineError.refused) { try await client.buy(item: 1) }
+        #expect(try await client.buy(item: 1) == 0)
+        await #expect(throws: MachineError.refused) { try await client.buy(item: 3) }
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -24,7 +24,7 @@ struct SimulatedMachineTests {
         var events = client.events().makeAsyncIterator()
         _ = try await client.register(name: "bob", pin: "1234")
 
-        #expect(try await client.buy(item: 4) == 30)
+        #expect(try await client.buy(item: 4) == 40)
 
         #expect(await events.next() == .refunded(balance: 50))
         #expect(try await client.balance() == 50)
@@ -39,7 +39,7 @@ struct SimulatedMachineTests {
         await #expect(throws: MachineError.refused) {
             try await client.login(name: "bob", pin: "9999")
         }
-        #expect(try await client.login(name: "BOB", pin: "1234") == 40)
+        #expect(try await client.login(name: "BOB", pin: "1234") == 30)
     }
 
     @Test func nameIsTaken() async throws {

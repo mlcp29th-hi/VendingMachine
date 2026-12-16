@@ -7,11 +7,11 @@ import Testing
 struct ShopFeatureTests {
     @Test func shopScreenOpens() {
         #expect(Item.all.map(\.id) == [1, 2, 3, 4])
-        #expect(Item.all.map(\.price) == [10, 10, 20, 20])
+        #expect(Item.all.map(\.price) == [20, 20, 10, 10])
     }
 
     @Test(arguments: [
-        (0, []), (9, []), (10, [1, 2]), (19, [1, 2]), (20, [1, 2, 3, 4]), (50, [1, 2, 3, 4]),
+        (0, []), (9, []), (10, [3, 4]), (19, [3, 4]), (20, [1, 2, 3, 4]), (50, [1, 2, 3, 4]),
     ] as [(Int, [Int])])
     func balanceCoversSomeItems(balance: Int, expected: [Int]) {
         let state = ShopFeature.State(name: "ALICE", balance: balance)
@@ -20,7 +20,7 @@ struct ShopFeatureTests {
 
     @Test func coinMakesAnItemAffordable() {
         var state = ShopFeature.State(name: "ALICE", balance: 10)
-        #expect(state.availableItems.map(\.id) == [1, 2])
+        #expect(state.availableItems.map(\.id) == [3, 4])
         state.balance = 20
         #expect(state.availableItems.map(\.id) == [1, 2, 3, 4])
     }
@@ -44,7 +44,7 @@ struct ShopFeatureTests {
         await clock.advance(by: .milliseconds(1999))
         await clock.advance(by: .milliseconds(1))
         await store.receive(\.balanceChecked) { $0.balance = 10 }
-        #expect(store.state.availableItems.map(\.id) == [1, 2])
+        #expect(store.state.availableItems.map(\.id) == [3, 4])
 
         await clock.advance(by: .seconds(2))
         await store.receive(\.balanceChecked)
@@ -87,12 +87,12 @@ struct ShopFeatureTests {
         let clock = TestClock()
         let store = makeStore(balance: 50, clock: clock) { item in
             #expect(item == 3)
-            return 30
+            return 40
         }
 
         await store.send(.itemTapped(3)) { $0.purchase = .buying(3) }
         await store.receive(\.purchaseAccepted) {
-            $0.balance = 30
+            $0.balance = 40
             $0.purchase = .dispensing(3)
         }
         #expect(store.state.purchaseMessage == "Item 3 is being dispensed.")
@@ -103,10 +103,10 @@ struct ShopFeatureTests {
 
     @Test func dispensingMessageEnds() async {
         let clock = TestClock()
-        let store = makeStore(balance: 50, clock: clock) { _ in 30 }
+        let store = makeStore(balance: 50, clock: clock) { _ in 40 }
         await store.send(.itemTapped(3)) { $0.purchase = .buying(3) }
         await store.receive(\.purchaseAccepted) {
-            $0.balance = 30
+            $0.balance = 40
             $0.purchase = .dispensing(3)
         }
 
@@ -141,9 +141,9 @@ struct ShopFeatureTests {
             return 0
         }
 
-        #expect(store.state.canBuy(Item.all[0]))
-        #expect(!store.state.canBuy(Item.all[2]))
-        await store.send(.itemTapped(3))
+        #expect(store.state.canBuy(Item.all[2]))
+        #expect(!store.state.canBuy(Item.all[0]))
+        await store.send(.itemTapped(1))
         await settle()
         #expect(requests.value == 0)
     }
@@ -155,10 +155,10 @@ struct ShopFeatureTests {
     }
 
     @Test func soldOutItem() async {
-        let store = makeStore(balance: 50) { _ in 40 }
+        let store = makeStore(balance: 50) { _ in 30 }
         await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
         await store.receive(\.purchaseAccepted) {
-            $0.balance = 40
+            $0.balance = 30
             $0.purchase = .dispensing(1)
         }
 
@@ -176,7 +176,7 @@ struct ShopFeatureTests {
         let (gate, openGate) = AsyncStream.makeStream(of: Void.self)
         let store = makeStore(balance: 50) { _ in
             for await _ in gate { break }
-            return 40
+            return 30
         }
         await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
 
@@ -201,7 +201,7 @@ struct ShopFeatureTests {
         let store = makeStore(balance: 10) { _ in throw MachineError.refused }
         store.dependencies.machineClient.balance = { 0 }
 
-        await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
+        await store.send(.itemTapped(3)) { $0.purchase = .buying(3) }
         await store.receive(\.purchaseFailed) { $0.purchase = nil }
         await store.receive(\.refusalExplained) {
             $0.balance = 0

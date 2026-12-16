@@ -24,8 +24,8 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 4. Stay quiet after a connection
 
-- [ ] 4.1 RED: test `AppFeature` for *Beacon returns after a purchase*, for a connection ended by the app and for a lost one, and for *App is closed while connected*
-- [ ] 4.2 GREEN: restart the quiet period whenever a connection is made or ends
+- [x] 4.1 RED: test `AppFeature` for *Beacon returns after a purchase*, for a connection ended by the app and for a lost one, and for *App is closed while connected*
+- [x] 4.2 GREEN: restart the quiet period whenever a connection is made or ends
 
 ## 5. Connect after a tap
 

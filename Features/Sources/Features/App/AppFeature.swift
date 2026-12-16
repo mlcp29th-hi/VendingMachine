@@ -51,6 +51,8 @@ struct AppFeature {
         Reduce { state, action in
             switch action {
             case .connect(.delegate(.connected)):
+                // Also now, because an app that is closed while connected cannot record the end.
+                restartQuietPeriod()
                 state = .login(LoginFeature.State())
                 return .run { send in
                     for await event in machineClient.events() {
@@ -72,6 +74,7 @@ struct AppFeature {
                     notice = .connectionLostDuringPurchase
                 }
                 state = .connect(ConnectFeature.State(notice: notice))
+                restartQuietPeriod()
                 return .merge(
                     .cancel(id: CancelID.events),
                     .cancel(id: LoginFeature.CancelID.idleTimer)
@@ -116,7 +119,7 @@ struct AppFeature {
                         at: date.now, quietSince: quietSince, limit: repeatLimit
                     )
                 else { return .none }
-                $quietSince.withLock { $0 = date.now }
+                restartQuietPeriod()
                 return .run { _ in await notificationClient.post(.machineNearby) }
 
             case .enteredBackground:
@@ -172,10 +175,17 @@ extension AppFeature {
         .cancellable(id: CancelID.beacon, cancelInFlight: true)
     }
 
+    /// The machine's beacon is off during a connection, so it seems to arrive again afterwards.
+    private func restartQuietPeriod() {
+        @Shared(.alertsQuietSince) var quietSince
+        $quietSince.withLock { $0 = date.now }
+    }
+
     /// Closes the connection so that other phones can find the machine, and returns to the
     /// connection screen.
     private func release(_ state: inout State, notice: ConnectFeature.Notice? = nil) -> Effect<Action> {
         state = .connect(ConnectFeature.State(notice: notice))
+        restartQuietPeriod()
         // Stop listening first, so that closing the link is not reported as a loss.
         return .merge(
             .cancel(id: CancelID.events),

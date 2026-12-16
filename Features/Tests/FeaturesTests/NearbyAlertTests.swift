@@ -135,4 +135,48 @@ struct NearbyAlertTests {
         await store.send(.appLaunched)
         await store.finish()
     }
+
+    private static let shop = AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50))
+
+    /// The machine stops its beacon during a connection, so it seems to arrive again afterwards.
+    @Test func beaconReturnsAfterAPurchase() async {
+        $alertsAreOn.withLock { $0 = true }
+        let store = makeStore(Self.shop)
+        store.dependencies.machineClient.logout = {}
+        store.dependencies.machineClient.disconnect = {}
+        await store.send(\.shop.logoutTapped)
+        await store.receive(\.shop.delegate.loggedOut)
+        #expect(store.state == AppFeature.State())
+
+        now.withValue { $0 += 60 }
+        await arrive(store)
+        #expect(posted.value.isEmpty)
+
+        now.withValue { $0 += 29 * 60 }
+        await arrive(store)
+        #expect(posted.value.count == 1)
+    }
+
+    @Test func beaconReturnsAfterALostConnection() async {
+        $alertsAreOn.withLock { $0 = true }
+        let store = makeStore(Self.shop)
+        await store.send(.machineEvent(.disconnected))
+
+        now.withValue { $0 += 60 }
+        await arrive(store)
+        #expect(posted.value.isEmpty)
+    }
+
+    /// Nobody can record the end of the connection, so its start counts as well.
+    @Test func appIsClosedWhileConnected() async {
+        $alertsAreOn.withLock { $0 = true }
+        let store = makeStore()
+        store.dependencies.machineClient.events = { .finished }
+        await store.send(\.connect.delegate.connected)
+        await store.finish()
+
+        now.withValue { $0 += 6 * 60 }
+        await arrive(makeStore())
+        #expect(posted.value.isEmpty)
+    }
 }

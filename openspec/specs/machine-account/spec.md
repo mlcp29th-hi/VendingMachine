@@ -70,11 +70,15 @@ The shop screen SHALL say that money is added by inserting coins at the machine,
 - **THEN** it says to insert coins at the machine to add money, and no top-up action exists
 
 ### Requirement: User logs out
-The app SHALL log out of the machine on request and return to the login screen, keeping the connection.
+The app SHALL log out of the machine on request, close the connection and return to the connection screen, so that the next person can connect.
 
 #### Scenario: Logout
 - **WHEN** the logged-in user logs out and the machine confirms
-- **THEN** the login screen appears with empty name and PIN fields, without reconnecting
+- **THEN** the connection is closed and the connection screen appears, searching again, without a connection-lost message
+
+#### Scenario: Machine had already logged the user out
+- **WHEN** the user logs out and the machine refuses because it has already logged the user out
+- **THEN** the connection is closed and the connection screen appears, searching again, without an error message
 
 ### Requirement: Machine logout is noticed
 The app SHALL return to the login screen and explain why when the machine has logged the user out, which it does without notice after 2 minutes without activity.

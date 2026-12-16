@@ -21,7 +21,7 @@ A temporary test on an iPhone on 2026-12-17, switching the machine off and on, s
 | Stopped from Xcode | Yes, iOS started the app | 2, in the same second |
 | Closed from the app switcher | Yes, iOS started the app | 2, in the same second |
 
-In the last two cases iOS started the app to report leaving, and the same process then received the arrival. Why events can come twice is unknown, so the app must expect it in any state. Still to be measured: how long after the beacon changes iOS reports it, and how soon the beacon returns after a session.
+In the last two cases iOS started the app to report leaving, and the same process then received the arrival. Why events can come twice is unknown, so the app must expect it in any state. The author later checked how long iOS takes to report a change, and how soon the beacon returns after a session. The figures were not recorded here.
 
 ## Goals / Non-Goals
 

@@ -76,4 +76,24 @@ struct AlertTapTests {
         #expect(connections.value.isEmpty)
         #expect(store.state == state)
     }
+
+    /// Nothing would release a connection that completes in the background after the search.
+    @Test func userLeavesWhileSearching() async {
+        let store = makeStore(AppFeature.State())
+        await store.send(.alertTapped)
+        await store.receive(\.connect.lookFor)
+
+        await store.send(.enteredBackground)
+        await store.receive(\.connect.stopLooking)
+        await store.send(\.connect.scanUpdated, .machines([vm07]))
+        await settle()
+        #expect(connections.value.isEmpty)
+
+        await store.send(.becameActive)
+        await store.send(\.connect.scanUpdated, .machines([hmSoft, vm07]))
+        await clock.advance(by: .seconds(10))
+        await store.finish()
+        #expect(connections.value.isEmpty)
+        #expect(store.state == .connect(ConnectFeature.State(machines: [hmSoft, vm07])))
+    }
 }

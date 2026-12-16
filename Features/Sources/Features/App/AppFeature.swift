@@ -129,7 +129,10 @@ struct AppFeature {
                 return .run { _ in await notificationClient.post(.machineNearby) }
 
             case .enteredBackground:
-                if case let .connect(connect) = state, connect.connectingID == nil { return .none }
+                if case let .connect(connect) = state, connect.connectingID == nil {
+                    // A search that went on could connect later, with nothing to release it.
+                    return connect.target == nil ? .none : .send(.connect(.stopLooking))
+                }
                 return .run { send in
                     await backgroundTime.hold {
                         try? await clock.sleep(for: Self.backgroundLimit)

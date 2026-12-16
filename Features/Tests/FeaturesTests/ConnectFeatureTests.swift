@@ -167,4 +167,81 @@ struct ConnectFeatureTests {
     func hintIsNotShownWithoutBluetooth(problem: BluetoothProblem) {
         #expect(ConnectFeature.State(problem: problem).searchHint == nil)
     }
+
+    // MARK: Looking for the machine from the alert
+
+    private let vm07 = DiscoveredMachine(id: UUID(7), name: "VM-07")
+
+    /// Connecting is not overridden, so a connection would fail the test.
+    @Test func targetIsNotFound() async {
+        let clock = TestClock()
+        let store = makeStore()
+        store.dependencies.continuousClock = clock
+
+        await store.send(.lookFor(name: "VM-07")) { $0.target = "VM-07" }
+        await store.send(.scanUpdated(.machines([hmSoft]))) { $0.machines = [hmSoft] }
+        await clock.advance(by: .milliseconds(9999))
+        #expect(store.state.target == "VM-07")
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.targetNotFound) {
+            $0.target = nil
+            $0.notice = .machineNotFound(name: "VM-07")
+        }
+        #expect(
+            store.state.notice?.message
+                == "VM-07 was not found. Someone else may be using it."
+        )
+
+        await store.send(.scanUpdated(.machines([hmSoft, vm07]))) { $0.machines = [hmSoft, vm07] }
+    }
+
+    /// The exhaustive store also proves that the 10-second limit ended with the search.
+    @Test func userChoosesAnotherMachine() async {
+        let attempts = LockIsolated<[DiscoveredMachine.ID]>([])
+        let store = makeStore()
+        store.dependencies.continuousClock = TestClock()
+        let (gate, connected) = AsyncStream.makeStream(of: Void.self)
+        store.dependencies.machineClient.connect = { id in
+            attempts.withValue { $0.append(id) }
+            for await _ in gate {}
+        }
+
+        await store.send(.lookFor(name: "VM-07")) { $0.target = "VM-07" }
+        await store.send(.machineTapped(hmSoft.id)) {
+            $0.target = nil
+            $0.connectingID = hmSoft.id
+        }
+        await store.send(.scanUpdated(.machines([hmSoft, vm07]))) { $0.machines = [hmSoft, vm07] }
+        connected.finish()
+        await store.receive(\.connected)
+        await store.receive(\.delegate.connected)
+        #expect(attempts.value == [hmSoft.id])
+    }
+
+    @Test func bluetoothIsOffWhileLooking() async {
+        let store = makeStore()
+        store.dependencies.continuousClock = TestClock()
+
+        await store.send(.lookFor(name: "VM-07")) { $0.target = "VM-07" }
+        await store.send(.scanUpdated(.unavailable(.poweredOff))) {
+            $0.problem = .poweredOff
+            $0.target = nil
+        }
+        #expect(store.state.problemMessage == "Turn on Bluetooth to find vending machines.")
+        await store.send(.scanUpdated(.machines([vm07]))) {
+            $0.machines = [vm07]
+            $0.problem = nil
+        }
+    }
+
+    @Test func bluetoothIsAlreadyKnownToBeOff() async {
+        let store = TestStore(initialState: ConnectFeature.State(problem: .poweredOff)) {
+            ConnectFeature()
+        }
+        await store.send(.lookFor(name: "VM-07"))
+        await store.send(.scanUpdated(.machines([vm07]))) {
+            $0.machines = [vm07]
+            $0.problem = nil
+        }
+    }
 }

@@ -12,6 +12,11 @@ struct ConnectFeature {
         /// The name of a machine to connect to as soon as it is found.
         var target: String?
 
+        fileprivate var listedTarget: DiscoveredMachine? {
+            guard let target else { return nil }
+            return machines.first { $0.name == target }
+        }
+
         var problemMessage: String? {
             switch problem {
             case .poweredOff: "Turn on Bluetooth to find vending machines."
@@ -32,6 +37,8 @@ struct ConnectFeature {
         case connectionFailed
         case connectionLost
         case connectionLostDuringPurchase
+        /// The machine from the alert was not found.
+        case machineNotFound(name: String)
         case releasedWhenIdle
         /// Includes what the shop said about the latest purchase, which the user may have missed.
         case releasedInBackground(purchaseMessage: String?)
@@ -43,6 +50,7 @@ struct ConnectFeature {
             case .connectionLostDuringPurchase:
                 "Connection lost during a purchase. It may have gone through. "
                     + "Log in again and check your balance."
+            case let .machineNotFound(name): "\(name) was not found. Someone else may be using it."
             case .releasedWhenIdle: "Disconnected because the login screen was not used."
             case let .releasedInBackground(purchaseMessage):
                 [purchaseMessage, "Disconnected because you left the app."]
@@ -62,6 +70,8 @@ struct ConnectFeature {
         case task
         /// Looks for the machine with this name, and connects to it without another tap.
         case lookFor(name: String)
+        case targetNotFound
+        case stopLooking
         case scanUpdated(ScanUpdate)
         case machineTapped(DiscoveredMachine.ID)
         case connected
@@ -69,10 +79,13 @@ struct ConnectFeature {
         case delegate(Delegate)
     }
 
-    private enum CancelID { case connecting }
+    private enum CancelID { case connecting, looking }
 
     /// Bluetooth itself never gives up on a connection attempt.
     private static let connectionTimeout = Duration.seconds(10)
+
+    /// How long to look for the machine from the alert.
+    private static let searchLimit = Duration.seconds(10)
 
     @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
@@ -90,21 +103,38 @@ struct ConnectFeature {
             case let .scanUpdated(.machines(machines)):
                 state.machines = machines
                 state.problem = nil
-                return connectToTarget(&state)
+                guard let machine = state.listedTarget else { return .none }
+                return connect(&state, to: machine.id)
 
             case let .scanUpdated(.unavailable(problem)):
                 state.machines = []
                 state.problem = problem
-                return .none
+                return stopLooking(&state)
 
             case let .machineTapped(id):
                 return connect(&state, to: id)
 
             case let .lookFor(name):
-                guard state.connectingID == nil else { return .none }
+                // Turning Bluetooth on later must not connect by surprise.
+                guard state.connectingID == nil, state.problem == nil else { return .none }
                 state.target = name
                 state.notice = nil
-                return connectToTarget(&state)
+                // Not needed if the machine is already listed.
+                if let machine = state.listedTarget { return connect(&state, to: machine.id) }
+                return .run { send in
+                    try await clock.sleep(for: Self.searchLimit)
+                    await send(.targetNotFound)
+                }
+                .cancellable(id: CancelID.looking, cancelInFlight: true)
+
+            case .targetNotFound:
+                guard let target = state.target else { return .none }
+                state.target = nil
+                state.notice = .machineNotFound(name: target)
+                return .none
+
+            case .stopLooking:
+                return stopLooking(&state)
 
             case .connected:
                 return .merge(
@@ -130,8 +160,14 @@ extension ConnectFeature {
         guard state.connectingID == nil else { return .none }
         state.connectingID = id
         state.notice = nil
-        state.target = nil
         return .merge(
+            stopLooking(&state),
+            connecting(to: id)
+        )
+    }
+
+    private func connecting(to id: DiscoveredMachine.ID) -> Effect<Action> {
+        .merge(
             .run { send in
                 try await machineClient.connect(id: id)
                 await send(.connected)
@@ -146,11 +182,8 @@ extension ConnectFeature {
         .cancellable(id: CancelID.connecting)
     }
 
-    private func connectToTarget(_ state: inout State) -> Effect<Action> {
-        guard
-            let target = state.target,
-            let machine = state.machines.first(where: { $0.name == target })
-        else { return .none }
-        return connect(&state, to: machine.id)
+    private func stopLooking(_ state: inout State) -> Effect<Action> {
+        state.target = nil
+        return .cancel(id: CancelID.looking)
     }
 }

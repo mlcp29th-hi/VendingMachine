@@ -34,8 +34,8 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 6. Give up the search
 
-- [ ] 6.1 RED: test `ConnectFeature` with a `TestClock` for *Machine is not found*, *User chooses another machine* and *Bluetooth is off*, and `AppFeature` for *User leaves while searching*
-- [ ] 6.2 GREEN: add the 10-second limit and its notice, and clear the target in all four cases
+- [x] 6.1 RED: test `ConnectFeature` with a `TestClock` for *Machine is not found*, *User chooses another machine* and *Bluetooth is off*, and `AppFeature` for *User leaves while searching*
+- [x] 6.2 GREEN: add the 10-second limit and its notice, and clear the target in all four cases
 
 ## 7. Settings screen
 

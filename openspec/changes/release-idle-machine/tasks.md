@@ -41,8 +41,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 8. Check everything together
 
-- [ ] 8.1 With the real machine and two iPhones, check that the second phone can find the machine after the first one logs out, sits idle on the login screen for 30 seconds, leaves the app for 10 seconds, is locked, and has the app closed from the app switcher
-- [ ] 8.2 With the real machine, buy an item and leave the app at once. Check that the item is dispensed, the machine is released within about 10 seconds, and the balance is correct after logging in again. Repeat with a sold-out item and check the refund message
+- [x] 8.1 With the real machine and two iPhones, check that the second phone can find the machine after the first one logs out, sits idle on the login screen for 30 seconds, leaves the app for 10 seconds, is locked, and has the app closed from the app switcher
+- [x] 8.2 With the real machine, buy an item and leave the app at once. Check that the item is dispensed, the machine is released within about 10 seconds, and the balance is correct after logging in again. Repeat with a sold-out item and check the refund message
 - [x] 8.3 Run the full unit test suite and confirm that every test passes
 
 ## Workflow follow-up

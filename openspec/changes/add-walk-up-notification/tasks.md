@@ -6,8 +6,8 @@ This change needs the code of `release-idle-machine`. Branch from `develop` once
 
 This is iOS and project setup, so it has no RED task. It is checked on a device. Stop and revise the design if it fails.
 
-- [ ] 1.1 Add `MachineBeacon.vm07` with UUID `3C9E53E4-B939-4C38-B038-76107808290A`, major 1, minor 7 and name `VM-07`, and the two location usage descriptions to both app build configurations. Confirm that they are in the built app's `Info.plist`
-- [ ] 1.2 Add `BeaconClient` with its live value, and confirm that the app builds for a generic iOS device
+- [x] 1.1 Add `MachineBeacon.vm07` with UUID `3C9E53E4-B939-4C38-B038-76107808290A`, major 1, minor 7 and name `VM-07`, and the two location usage descriptions to both app build configurations. Confirm that they are in the built app's `Info.plist`
+- [x] 1.2 Add `BeaconClient` with its live value, and confirm that the app builds for a generic iOS device
 - [ ] 1.3 With temporary code that posts a notification on arrival and on leaving, check on an iPhone with the real HM-10 that the arrival is reported with the app in the background, closed by iOS, and closed from the app switcher. Record how long arriving and leaving take. If nothing is reported, repeat with a second device simulating the beacon to tell the module from the app. Remove the temporary code before committing
 - [ ] 1.4 With the real HM-10, connect a second phone, disconnect it, and record how soon the first phone reports the beacon again. Also confirm that the app lists the module as `VM-07`
 

@@ -18,6 +18,8 @@ struct AlertSettingsTests {
                 requests.withValue { $0 += 1 }
                 return true
             }
+            $0.notificationClient.isAuthorized = { true }
+            $0.beaconClient.authorization = { .always }
         }
         store.exhaustivity = .off
 
@@ -69,6 +71,8 @@ struct AlertSettingsTests {
             }
             $0.beaconClient.stop = { log.withValue { $0.append("stopped") } }
             $0.notificationClient.requestAuthorization = { true }
+            $0.notificationClient.isAuthorized = { true }
+            $0.beaconClient.authorization = { .always }
         }
         store.exhaustivity = .off
 
@@ -98,5 +102,88 @@ struct AlertSettingsTests {
 
         #expect(store.state == .connect(ConnectFeature.State(target: "VM-07")))
         await store.skipInFlightEffects()
+    }
+
+    // MARK: Missing permissions
+
+    private nonisolated static let notificationsNeeded =
+        "Allow notifications in Settings to get alerts."
+    private nonisolated static let locationNeeded =
+        "Set location access to \u{201C}Always\u{201D} in Settings to get alerts."
+
+    private func makeStore(
+        notifications: Bool, location: LocationAccess
+    ) -> TestStoreOf<AlertSettingsFeature> {
+        let store = TestStore(initialState: AlertSettingsFeature.State()) {
+            AlertSettingsFeature()
+        } withDependencies: {
+            $0.notificationClient.isAuthorized = { notifications }
+            $0.notificationClient.requestAuthorization = { notifications }
+            $0.beaconClient.authorization = { location }
+        }
+        store.exhaustivity = .off
+        return store
+    }
+
+    @Test(arguments: [
+        (false, LocationAccess.always, notificationsNeeded),
+        (false, .denied, notificationsNeeded),
+        (true, .whenInUse, locationNeeded),
+        (true, .denied, locationNeeded),
+        (true, .always, nil),
+        // iOS is still asking.
+        (true, .notDetermined, nil),
+    ] as [(Bool, LocationAccess, String?)])
+    func missingPermissionIsExplained(
+        notifications: Bool, location: LocationAccess, message: String?
+    ) async {
+        let store = makeStore(notifications: notifications, location: location)
+        store.state.$alertsAreOn.withLock { $0 = true }
+
+        await store.send(.checkPermissions)
+        await store.receive(\.permissionsRead)
+
+        #expect(store.state.permissionMessage == message)
+    }
+
+    @Test func nothingIsExplainedWhileAlertsAreOff() async {
+        let store = makeStore(notifications: false, location: .denied)
+
+        await store.send(.checkPermissions)
+        await store.receive(\.permissionsRead)
+
+        #expect(store.state.permissionMessage == nil)
+    }
+
+    @Test func permissionsAreReadAfterTheUserAnswers() async {
+        let store = makeStore(notifications: false, location: .always)
+
+        await store.send(.alertsSwitched(on: true))
+        await store.receive(\.permissionsRead)
+
+        #expect(store.state.permissionMessage == Self.notificationsNeeded)
+    }
+
+    /// The user may return from the Settings app.
+    @Test func permissionsAreReadWhenTheAppBecomesActive() async {
+        $alertsAreOn.withLock { $0 = true }
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(alertSettings: AlertSettingsFeature.State()))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.notificationClient.isAuthorized = { true }
+            $0.beaconClient.authorization = { .whenInUse }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.becameActive)
+        await store.receive(\.connect.alertSettings.permissionsRead)
+
+        guard case let .connect(connect) = store.state else {
+            Issue.record("Not on the connection screen")
+            return
+        }
+        #expect(connect.alertSettings?.permissionMessage == Self.locationNeeded)
     }
 }

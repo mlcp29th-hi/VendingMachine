@@ -148,7 +148,12 @@ struct AppFeature {
                 .cancellable(id: CancelID.releaseChecks, cancelInFlight: true)
 
             case .becameActive:
-                return .cancel(id: CancelID.releaseChecks)
+                var checkPermissions = Effect<Action>.none
+                if case let .connect(connect) = state, connect.alertSettings != nil {
+                    // The user may have changed them in the Settings app.
+                    checkPermissions = .send(.connect(.alertSettings(.presented(.checkPermissions))))
+                }
+                return .merge(.cancel(id: CancelID.releaseChecks), checkPermissions)
 
             case .releaseCheck:
                 switch state {

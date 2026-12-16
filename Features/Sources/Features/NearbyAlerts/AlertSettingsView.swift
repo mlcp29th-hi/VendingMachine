@@ -5,6 +5,7 @@ struct AlertSettingsView: View {
     @Bindable var store: StoreOf<AlertSettingsFeature>
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -16,6 +17,14 @@ struct AlertSettingsView: View {
                     )
                 } footer: {
                     Text("Get a notification when you arrive at a vending machine, even when the app is closed.")
+                }
+                if let message = store.permissionMessage {
+                    Section {
+                        Label(message, systemImage: "exclamationmark.triangle")
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    }
                 }
                 Section {
                     Picker("Repeat", selection: $store.repeatLimit.sending(\.repeatLimitChosen)) {
@@ -34,6 +43,7 @@ struct AlertSettingsView: View {
                 Button("Done") { dismiss() }
             }
         }
+        .task { await store.send(.checkPermissions).finish() }
     }
 }
 

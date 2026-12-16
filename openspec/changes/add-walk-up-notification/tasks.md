@@ -40,12 +40,12 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 ## 7. Settings screen
 
 - [x] 7.1 RED: test `AlertSettingsFeature` for the permission requests in *Alerts are turned on* and for storing both choices, and `AppFeature` for starting to watch when the switch is turned on and stopping when it is turned off
-- [ ] 7.2 GREEN: implement the feature and the delegate action that reports the switch to `AppFeature`, and present it from the connection screen. Check it in a preview
+- [x] 7.2 GREEN: implement the feature and the delegate action that reports the switch to `AppFeature`, and present it from the connection screen. Check it in a preview
 
 ## 8. Explain missing permissions
 
-- [ ] 8.1 RED: test `AlertSettingsFeature` for *Notifications are denied*, *Location is allowed only while using the app* (both cases) and *Everything is permitted*, and that permissions are read again when the app becomes active
-- [ ] 8.2 GREEN: add the message and the link to the Settings app
+- [x] 8.1 RED: test `AlertSettingsFeature` for *Notifications are denied*, *Location is allowed only while using the app* (both cases) and *Everything is permitted*, and that permissions are read again when the app becomes active
+- [x] 8.2 GREEN: add the message and the link to the Settings app
 
 ## 9. Check everything together
 

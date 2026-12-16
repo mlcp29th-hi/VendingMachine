@@ -154,4 +154,17 @@ struct ConnectFeatureTests {
         #expect(attempts.value == [hmSoft.id])
         await connecting.cancel()
     }
+
+    @Test(arguments: [[], [DiscoveredMachine(id: UUID(0), name: "HMSoft")]])
+    func searchingHintsThatAMachineMayBeInUse(machines: [DiscoveredMachine]) {
+        #expect(
+            ConnectFeature.State(machines: machines).searchHint
+                == "Don't see your machine? Someone else may be using it."
+        )
+    }
+
+    @Test(arguments: [BluetoothProblem.poweredOff, .unauthorized, .unsupported])
+    func hintIsNotShownWithoutBluetooth(problem: BluetoothProblem) {
+        #expect(ConnectFeature.State(problem: problem).searchHint == nil)
+    }
 }

@@ -34,11 +34,11 @@ xcrun xcresulttool get test-results summary --path "$R"
 - Keep a test and the code that passes it in the same commit, so that every commit passes all unit tests. Commit refactors separately.
 - Write titles as Conventional Commits without a scope, in at most 50 characters including the type: `feat: reject unsupported coins`, not `feat(coins): reject unsupported coins`.
 
-## GitHub Flow
+## Branches and pull requests
 
-This project follows GitHub Flow. Every change reaches `main` through a pull request. Never commit or merge to `main` directly.
+Every change reaches `develop` through a pull request. Never commit or merge to `develop` or `main` directly, and do not open a pull request into `main` unless the user asks for one.
 
-1. Create a branch from `main`, named `<type>/<short-description>` with the same types as commits, except that features use `feature/`: `feature/coin-insertion`, `fix/change-rounding`.
-2. Commit the work to that branch and open a pull request into `main`.
-3. If the work is an OpenSpec change, archive it on the same branch before the pull request is merged, so that `main` gets the code and the updated specs together.
+1. Create a branch from `develop`, named `<type>/<short-description>` with the same types as commits, except that features use `feature/`: `feature/coin-insertion`, `fix/change-rounding`.
+2. Commit the work to that branch and open a pull request into `develop`. GitHub suggests `main`, so set the base yourself: `gh pr create --base develop`.
+3. If the work is an OpenSpec change, archive it on the same branch before the pull request is merged, so that `develop` gets the code and the updated specs together.
 4. Merge the pull request once all unit tests pass.

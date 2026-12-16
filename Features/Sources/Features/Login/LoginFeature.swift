@@ -19,9 +19,12 @@ struct LoginFeature {
     enum Delegate: Equatable {
         case disconnectRequested
         case authenticated(name: String, balance: Int)
+        /// The user has entered nothing for a while, so others should get the machine.
+        case idleTimedOut
     }
 
     enum Action: BindableAction {
+        case task
         case binding(BindingAction<State>)
         case loginTapped
         case registerTapped
@@ -31,12 +34,21 @@ struct LoginFeature {
         case delegate(Delegate)
     }
 
+    enum CancelID { case idleTimer }
+
+    /// How long the screen keeps the machine from others without any input.
+    private static let idleLimit = Duration.seconds(30)
+
+    @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
         BindingReducer()
         Reduce { state, action in
             switch action {
+            case .task, .binding:
+                return restartIdleTimer(state)
+
             case .loginTapped:
                 return submit(&state) { name, pin in try await machineClient.login(name: name, pin: pin) }
 
@@ -60,11 +72,12 @@ struct LoginFeature {
                 case .full: "The machine cannot hold more accounts."
                 default: "Wrong name or PIN."
                 }
-                return .none
+                return restartIdleTimer(state)
 
             case .disconnectTapped:
                 return .send(.delegate(.disconnectRequested))
-            case .binding, .delegate:
+
+            case .delegate:
                 return .none
             }
         }
@@ -72,6 +85,16 @@ struct LoginFeature {
 }
 
 extension LoginFeature {
+    /// Does nothing during an attempt, so that a pending request is never cut off.
+    private func restartIdleTimer(_ state: State) -> Effect<Action> {
+        guard !state.isWorking else { return .none }
+        return .run { send in
+            try await clock.sleep(for: Self.idleLimit)
+            await send(.delegate(.idleTimedOut))
+        }
+        .cancellable(id: CancelID.idleTimer, cancelInFlight: true)
+    }
+
     /// Sends one request that answers with the account's balance. Ignored while another is pending.
     private func submit(
         _ state: inout State,
@@ -81,10 +104,13 @@ extension LoginFeature {
         state.isWorking = true
         state.message = nil
         let (name, pin) = (state.name, state.pin)
-        return .run { send in
-            await send(.loggedIn(balance: try await request(name, pin)))
-        } catch: { error, send in
-            await send(.failed(error as? MachineError ?? .refused))
-        }
+        return .merge(
+            .cancel(id: CancelID.idleTimer),
+            .run { send in
+                await send(.loggedIn(balance: try await request(name, pin)))
+            } catch: { error, send in
+                await send(.failed(error as? MachineError ?? .refused))
+            }
+        )
     }
 }

@@ -19,12 +19,24 @@ struct AppFeature {
         case login(LoginFeature.Action)
         case shop(ShopFeature.Action)
         case machineEvent(MachineEvent)
+        case enteredBackground
+        case becameActive
+        /// Releases the machine, if the app is still in the background and nothing needs it.
+        case releaseCheck
     }
 
     static let machineLoggedOutMessage = "The machine logged you out. Log in again."
 
-    private enum CancelID { case events }
+    private enum CancelID { case events, releaseChecks }
 
+    /// How long the app keeps the connection after the user leaves.
+    private static let backgroundLimit = Duration.seconds(5)
+
+    /// How often to check again when the connection could not be released yet.
+    private static let releaseCheckInterval = Duration.seconds(1)
+
+    @Dependency(\.backgroundTime) private var backgroundTime
+    @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
@@ -40,12 +52,10 @@ struct AppFeature {
                 .cancellable(id: CancelID.events, cancelInFlight: true)
 
             case .login(.delegate(.disconnectRequested)):
-                state = .connect(ConnectFeature.State())
-                // Stop listening first, so that closing the link is not reported as a loss.
-                return .merge(
-                    .cancel(id: CancelID.events),
-                    .run { _ in await machineClient.disconnect() }
-                )
+                return release(&state)
+
+            case .login(.delegate(.idleTimedOut)):
+                return release(&state, notice: .releasedWhenIdle)
 
             case .machineEvent(.disconnected):
                 // A purchase still waiting for its reply may or may not have been paid for.
@@ -54,15 +64,17 @@ struct AppFeature {
                     notice = .connectionLostDuringPurchase
                 }
                 state = .connect(ConnectFeature.State(notice: notice))
-                return .cancel(id: CancelID.events)
+                return .merge(
+                    .cancel(id: CancelID.events),
+                    .cancel(id: LoginFeature.CancelID.idleTimer)
+                )
 
             case let .login(.delegate(.authenticated(name, balance))):
                 state = .shop(ShopFeature.State(name: name, balance: balance))
-                return .none
+                return .cancel(id: LoginFeature.CancelID.idleTimer)
 
             case .shop(.delegate(.loggedOut)):
-                state = .login(LoginFeature.State())
-                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+                return release(&state)
 
             case .shop(.delegate(.machineLoggedOut)):
                 state = .login(LoginFeature.State(message: Self.machineLoggedOutMessage))
@@ -72,6 +84,39 @@ struct AppFeature {
                 guard case .shop = state else { return .none }
                 return .send(.shop(.refunded(balance: balance)))
 
+            case .enteredBackground:
+                if case let .connect(connect) = state, connect.connectingID == nil { return .none }
+                return .run { send in
+                    await backgroundTime.hold {
+                        try? await clock.sleep(for: Self.backgroundLimit)
+                        while !Task.isCancelled {
+                            await send(.releaseCheck)
+                            try? await clock.sleep(for: Self.releaseCheckInterval)
+                        }
+                    }
+                }
+                .cancellable(id: CancelID.releaseChecks, cancelInFlight: true)
+
+            case .becameActive:
+                return .cancel(id: CancelID.releaseChecks)
+
+            case .releaseCheck:
+                switch state {
+                case let .connect(connect):
+                    // An attempt always ends, and then there is either a machine to release or not.
+                    return connect.connectingID == nil ? .cancel(id: CancelID.releaseChecks) : .none
+                case let .shop(shop) where shop.isPurchaseInProgress:
+                    return .none
+                case let .shop(shop):
+                    // The user may not have seen how the purchase ended, and this screen goes away.
+                    return release(
+                        &state,
+                        notice: .releasedInBackground(purchaseMessage: shop.purchaseMessage)
+                    )
+                case .login:
+                    return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
+                }
+
             case .connect, .login, .shop, .machineEvent:
                 return .none
             }
@@ -79,5 +124,24 @@ struct AppFeature {
         .ifCaseLet(\.connect, action: \.connect) { ConnectFeature() }
         .ifCaseLet(\.login, action: \.login) { LoginFeature() }
         .ifCaseLet(\.shop, action: \.shop) { ShopFeature() }
+    }
+}
+
+extension AppFeature {
+    /// Closes the connection so that other phones can find the machine, and returns to the
+    /// connection screen.
+    private func release(_ state: inout State, notice: ConnectFeature.Notice? = nil) -> Effect<Action> {
+        state = .connect(ConnectFeature.State(notice: notice))
+        // Stop listening first, so that closing the link is not reported as a loss.
+        return .merge(
+            .cancel(id: CancelID.events),
+            .cancel(id: LoginFeature.CancelID.idleTimer),
+            .cancel(id: ShopFeature.CancelID.balanceChecks),
+            .run { _ in
+                await machineClient.disconnect()
+                // The checks hold the background time, so they end only once the link is closed.
+                Task.cancel(id: CancelID.releaseChecks)
+            }
+        )
     }
 }

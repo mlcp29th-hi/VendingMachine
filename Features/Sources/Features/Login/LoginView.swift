@@ -33,6 +33,7 @@ struct LoginView: View {
             }
             .navigationTitle("Log In")
         }
+        .task { await store.send(.task).finish() }
     }
 }
 

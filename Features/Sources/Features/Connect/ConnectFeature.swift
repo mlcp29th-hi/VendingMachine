@@ -18,12 +18,21 @@ struct ConnectFeature {
             case nil: nil
             }
         }
+
+        /// The machine cannot be found while another phone is connected to it. The app cannot tell
+        /// that from a machine that is off or out of range.
+        var searchHint: String? {
+            problem == nil ? "Don't see your machine? Someone else may be using it." : nil
+        }
     }
 
     enum Notice: Equatable {
         case connectionFailed
         case connectionLost
         case connectionLostDuringPurchase
+        case releasedWhenIdle
+        /// Includes what the shop said about the latest purchase, which the user may have missed.
+        case releasedInBackground(purchaseMessage: String?)
 
         var message: String {
             switch self {
@@ -32,6 +41,11 @@ struct ConnectFeature {
             case .connectionLostDuringPurchase:
                 "Connection lost during a purchase. It may have gone through. "
                     + "Log in again and check your balance."
+            case .releasedWhenIdle: "Disconnected because the login screen was not used."
+            case let .releasedInBackground(purchaseMessage):
+                [purchaseMessage, "Disconnected because you left the app."]
+                    .compactMap(\.self)
+                    .joined(separator: " ")
             }
         }
     }

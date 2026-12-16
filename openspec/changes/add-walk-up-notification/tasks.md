@@ -13,8 +13,8 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 2. Limit repeat alerts
 
-- [ ] 2.1 RED: test `NearbyAlertPolicy` for *Beacon returns soon after an alert*, *Limit has passed*, *Limit is off for a rehearsal*, *One arrival is reported twice* and *Limit is shortened*, plus a stored date in the future
-- [ ] 2.2 GREEN: implement the policy
+- [x] 2.1 RED: test `NearbyAlertPolicy` for *Beacon returns soon after an alert*, *Limit has passed*, *Limit is off for a rehearsal*, *One arrival is reported twice* and *Limit is shortened*, plus a stored date in the future
+- [x] 2.2 GREEN: implement the policy
 
 ## 3. Announce an arrival
 

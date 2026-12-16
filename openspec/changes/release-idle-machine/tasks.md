@@ -15,9 +15,9 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 3. Disconnect in the background
 
-- [ ] 3.1 RED: test `AppFeature` with a `TestClock` and a recording `BackgroundTimeClient` for *User leaves while logged in* and *User leaves from the login screen* (including the notice text, and that background time was held until `disconnect` returned), *User returns in time* and *User leaves without a connection*
-- [ ] 3.2 GREEN: implement `enteredBackground`, `becameActive`, the check after 5 seconds, the `.releasedInBackground` notice, and `BackgroundTimeClient` with its preview and live values
-- [ ] 3.3 Send both actions from `AppView` when `scenePhase` changes. Check in the Simulator with the simulated machine that leaving for 10 seconds disconnects and that leaving for 2 seconds does not
+- [x] 3.1 RED: test `AppFeature` with a `TestClock` and a recording `BackgroundTimeClient` for *User leaves while logged in* and *User leaves from the login screen* (including the notice text, and that background time was held until `disconnect` returned), *User returns in time* and *User leaves without a connection*
+- [x] 3.2 GREEN: implement `enteredBackground`, `becameActive`, the check after 5 seconds, the `.releasedInBackground` notice, and `BackgroundTimeClient` with its preview and live values
+- [x] 3.3 Send both actions from `AppView` when `scenePhase` changes. Check in the Simulator with the simulated machine that leaving for 10 seconds disconnects and that leaving for 2 seconds does not
 
 ## 4. Release a connection that completes in the background
 

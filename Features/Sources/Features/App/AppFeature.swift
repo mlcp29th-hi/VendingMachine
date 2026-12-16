@@ -19,12 +19,24 @@ struct AppFeature {
         case login(LoginFeature.Action)
         case shop(ShopFeature.Action)
         case machineEvent(MachineEvent)
+        case enteredBackground
+        case becameActive
+        /// Releases the machine, if the app is still in the background and nothing needs it.
+        case releaseCheck
     }
 
     static let machineLoggedOutMessage = "The machine logged you out. Log in again."
 
-    private enum CancelID { case events }
+    private enum CancelID { case events, releaseChecks }
 
+    /// How long the app keeps the connection after the user leaves.
+    private static let backgroundLimit = Duration.seconds(5)
+
+    /// How often to check again when the connection could not be released yet.
+    private static let releaseCheckInterval = Duration.seconds(1)
+
+    @Dependency(\.backgroundTime) private var backgroundTime
+    @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
@@ -72,6 +84,26 @@ struct AppFeature {
                 guard case .shop = state else { return .none }
                 return .send(.shop(.refunded(balance: balance)))
 
+            case .enteredBackground:
+                if case .connect = state { return .none }
+                return .run { send in
+                    await backgroundTime.hold {
+                        try? await clock.sleep(for: Self.backgroundLimit)
+                        while !Task.isCancelled {
+                            await send(.releaseCheck)
+                            try? await clock.sleep(for: Self.releaseCheckInterval)
+                        }
+                    }
+                }
+                .cancellable(id: CancelID.releaseChecks, cancelInFlight: true)
+
+            case .becameActive:
+                return .cancel(id: CancelID.releaseChecks)
+
+            case .releaseCheck:
+                if case .connect = state { return .cancel(id: CancelID.releaseChecks) }
+                return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
+
             case .connect, .login, .shop, .machineEvent:
                 return .none
             }
@@ -92,7 +124,11 @@ extension AppFeature {
             .cancel(id: CancelID.events),
             .cancel(id: LoginFeature.CancelID.idleTimer),
             .cancel(id: ShopFeature.CancelID.balanceChecks),
-            .run { _ in await machineClient.disconnect() }
+            .run { _ in
+                await machineClient.disconnect()
+                // The checks hold the background time, so they end only once the link is closed.
+                Task.cancel(id: CancelID.releaseChecks)
+            }
         )
     }
 }

@@ -318,4 +318,107 @@ struct AppFeatureTests {
         await clock.advance(by: .seconds(30))
         #expect(store.state.is(\.shop))
     }
+
+    @Test(arguments: [
+        AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50)),
+        .login(LoginFeature.State()),
+    ])
+    func userLeavesTheApp(state: AppFeature.State) async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.disconnect = {
+                try? await clock.sleep(for: .milliseconds(500))
+                log.withValue { $0.append("disconnected") }
+            }
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .milliseconds(4999))
+        #expect(store.state == state)
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+            )
+        }
+        await clock.advance(by: .milliseconds(500))
+        await store.finish()
+        // The time must not be given back before the connection is closed.
+        #expect(log.value == ["began", "disconnected", "ended"])
+        #expect(
+            ConnectFeature.Notice.releasedInBackground(purchaseMessage: nil).message
+                == "Disconnected because you left the app."
+        )
+    }
+
+    @Test func userReturnsInTime() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let state = AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50))
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(4))
+        await store.send(.becameActive)
+        // Any release would call `disconnect`, which this test does not allow.
+        await clock.advance(by: .seconds(10))
+        await store.finish()
+        #expect(store.state == state)
+        #expect(log.value == ["began", "ended"])
+    }
+
+    @Test func userLeavesWithoutAConnection() async {
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(notice: .connectionLost))
+        ) {
+            AppFeature()
+        }
+
+        // Asking for background time or waiting would fail, because neither is allowed here.
+        await store.send(.enteredBackground)
+        await store.finish()
+    }
+
+    @Test func connectionDropsInTheBackground() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await store.send(.machineEvent(.disconnected)) {
+            $0 = .connect(ConnectFeature.State(notice: .connectionLost))
+        }
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        await store.finish()
+        #expect(log.value == ["began", "ended"])
+    }
+}
+
+extension BackgroundTimeClient {
+    /// Runs the operation, and records when the time began and ended.
+    fileprivate static func recording(_ log: LockIsolated<[String]>) -> Self {
+        Self(hold: { operation in
+            log.withValue { $0.append("began") }
+            await operation()
+            log.withValue { $0.append("ended") }
+        })
+    }
 }

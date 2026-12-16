@@ -4,7 +4,7 @@
 
 Today a user must remember the app, open it, wait for a scan and pick the machine. The machine's HM-10 module also works as an iBeacon, which lets iOS tell the app that the user has arrived even when the app is closed. The course demo can then start with the phone inviting the user to buy.
 
-The module is set up as a beacon, and the current app still finds and connects to it. Whether an iPhone reports the beacon through iOS has not been tested yet, so that comes first.
+The module is set up as a beacon, and the current app still finds and connects to it. A first test on an iPhone showed that iOS reports the beacon and wakes the app, even after the user closed it from the app switcher.
 
 ## What Changes
 

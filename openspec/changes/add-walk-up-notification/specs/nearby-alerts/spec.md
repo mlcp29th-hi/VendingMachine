@@ -22,7 +22,7 @@ The app SHALL show a notification when alerts are on and the user arrives at the
 - **THEN** no notification is shown
 
 ### Requirement: Repeat alerts are limited
-The app SHALL NOT show another alert until the repeat limit has passed since the latest of these: an alert was shown, a connection to a machine started, or a connection ended. The limit SHALL be 30 minutes unless the user changes it, and SHALL still apply after the app is restarted.
+The app SHALL NOT show another alert until the repeat limit has passed since the latest of these: an alert was shown, a connection to a machine started, or a connection ended. The limit SHALL be 30 minutes unless the user changes it, and SHALL still apply after the app is restarted. With no limit, arrivals within 5 seconds of the latest of these SHALL still be ignored.
 
 #### Scenario: Beacon returns soon after an alert
 - **WHEN** an alert was shown at 12:00 and the beacon is detected again at 12:29
@@ -47,6 +47,10 @@ The app SHALL NOT show another alert until the repeat limit has passed since the
 #### Scenario: Limit is off for a rehearsal
 - **WHEN** the repeat limit is set to no limit, an alert was shown at 12:00, and the beacon is detected again at 12:01
 - **THEN** a notification is shown
+
+#### Scenario: One arrival is reported twice
+- **WHEN** the repeat limit is set to no limit, and iOS reports the same arrival twice within 1 second
+- **THEN** one notification is shown
 
 #### Scenario: Limit is shortened
 - **WHEN** an alert was shown at 12:00, the repeat limit is then changed to 1 minute, and the beacon is detected again at 12:01

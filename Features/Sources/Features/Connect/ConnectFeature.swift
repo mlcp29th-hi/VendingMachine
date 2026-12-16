@@ -11,6 +11,7 @@ struct ConnectFeature {
         var notice: Notice?
         /// The name of a machine to connect to as soon as it is found.
         var target: String?
+        @Presents var alertSettings: AlertSettingsFeature.State?
 
         fileprivate var listedTarget: DiscoveredMachine? {
             guard let target else { return nil }
@@ -64,6 +65,7 @@ struct ConnectFeature {
     enum Delegate: Equatable {
         /// The machine is ready to receive commands.
         case connected
+        case alertsSwitched(on: Bool)
     }
 
     enum Action {
@@ -76,6 +78,8 @@ struct ConnectFeature {
         case machineTapped(DiscoveredMachine.ID)
         case connected
         case connectionFailed
+        case alertSettingsTapped
+        case alertSettings(PresentationAction<AlertSettingsFeature.Action>)
         case delegate(Delegate)
     }
 
@@ -115,8 +119,10 @@ struct ConnectFeature {
                 return connect(&state, to: id)
 
             case let .lookFor(name):
+                guard state.connectingID == nil else { return .none }
+                state.alertSettings = nil
                 // Turning Bluetooth on later must not connect by surprise.
-                guard state.connectingID == nil, state.problem == nil else { return .none }
+                guard state.problem == nil else { return .none }
                 state.target = name
                 state.notice = nil
                 // Not needed if the machine is already listed.
@@ -147,10 +153,18 @@ struct ConnectFeature {
                 state.notice = .connectionFailed
                 return .cancel(id: CancelID.connecting)
 
-            case .delegate:
+            case .alertSettingsTapped:
+                state.alertSettings = AlertSettingsFeature.State()
+                return .none
+
+            case let .alertSettings(.presented(.delegate(.alertsSwitched(on)))):
+                return .send(.delegate(.alertsSwitched(on: on)))
+
+            case .alertSettings, .delegate:
                 return .none
             }
         }
+        .ifLet(\.$alertSettings, action: \.alertSettings) { AlertSettingsFeature() }
     }
 }
 

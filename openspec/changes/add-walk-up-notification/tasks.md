@@ -39,7 +39,7 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 7. Settings screen
 
-- [ ] 7.1 RED: test `AlertSettingsFeature` for the permission requests in *Alerts are turned on* and for storing both choices, and `AppFeature` for starting to watch when the switch is turned on and stopping when it is turned off
+- [x] 7.1 RED: test `AlertSettingsFeature` for the permission requests in *Alerts are turned on* and for storing both choices, and `AppFeature` for starting to watch when the switch is turned on and stopping when it is turned off
 - [ ] 7.2 GREEN: implement the feature and the delegate action that reports the switch to `AppFeature`, and present it from the connection screen. Check it in a preview
 
 ## 8. Explain missing permissions

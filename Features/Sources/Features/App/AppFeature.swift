@@ -62,6 +62,9 @@ struct AppFeature {
                 }
                 .cancellable(id: CancelID.events, cancelInFlight: true)
 
+            case let .connect(.delegate(.alertsSwitched(on))):
+                return on ? watchForBeacon() : stopWatchingForBeacon()
+
             case .login(.delegate(.disconnectRequested)):
                 return release(&state)
 
@@ -190,6 +193,15 @@ extension AppFeature {
             }
         }
         .cancellable(id: CancelID.beacon, cancelInFlight: true)
+    }
+
+    private func stopWatchingForBeacon() -> Effect<Action> {
+        .concatenate(
+            .cancel(id: CancelID.beacon),
+            // Cancelled if the user turns the alerts on again in the meantime.
+            .run { _ in await beaconClient.stop() }
+                .cancellable(id: CancelID.beacon)
+        )
     }
 
     /// The machine's beacon is off during a connection, so it seems to arrive again afterwards.

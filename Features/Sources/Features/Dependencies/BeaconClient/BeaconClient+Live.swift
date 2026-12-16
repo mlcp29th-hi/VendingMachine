@@ -57,9 +57,13 @@ private actor BeaconMonitor {
     }
 
     func stop() async {
-        await open().remove(Self.name)
+        let monitor = await open()
+        // The user turned the alerts on again before this ran.
+        guard !Task.isCancelled else { return }
+        // Before the next wait, during which `watch` may run and start a new session.
         session?.invalidate()
         session = nil
+        await monitor.remove(Self.name)
     }
 
     func authorization() -> LocationAccess {

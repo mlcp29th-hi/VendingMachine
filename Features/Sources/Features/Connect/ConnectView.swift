@@ -2,7 +2,7 @@ import ComposableArchitecture
 import SwiftUI
 
 struct ConnectView: View {
-    let store: StoreOf<ConnectFeature>
+    @Bindable var store: StoreOf<ConnectFeature>
 
     var body: some View {
         NavigationStack {
@@ -42,6 +42,12 @@ struct ConnectView: View {
                 }
             }
             .navigationTitle("Vending Machine")
+            .toolbar {
+                Button("Alerts", systemImage: "bell") { store.send(.alertSettingsTapped) }
+            }
+        }
+        .sheet(item: $store.scope(\.$alertSettings, action: \.alertSettings)) { store in
+            AlertSettingsView(store: store)
         }
         .task { await store.send(.task).finish() }
     }

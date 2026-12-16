@@ -20,6 +20,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = TestClock()
             $0.machineClient.connect = { #expect($0 == machine.id) }
             $0.machineClient.events = { .finished }
@@ -40,6 +41,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = TestClock()
             $0.machineClient.connect = { _ in }
             $0.machineClient.events = { events }
@@ -111,6 +113,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.machineClient.logout = { if let error { throw error } }
             $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
@@ -131,6 +134,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.machineClient.logout = {}
             $0.machineClient.balance = {
@@ -213,6 +217,8 @@ struct AppFeatureTests {
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
             AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
         }
 
         await store.send(.machineEvent(.disconnected)) {
@@ -228,6 +234,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.machineClient.buy = { _ in
                 requests.withValue { $0 += 1 }
                 for await _ in gate {}
@@ -255,6 +262,7 @@ struct AppFeatureTests {
         let store = TestStore(initialState: .login(LoginFeature.State())) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.machineClient.disconnect = { disconnected.setValue(true) }
         }
 
@@ -275,6 +283,7 @@ struct AppFeatureTests {
         let store = TestStore(initialState: .login(LoginFeature.State(message: message))) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
@@ -329,6 +338,7 @@ struct AppFeatureTests {
         let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.backgroundTime = .recording(log)
             $0.machineClient.disconnect = {
@@ -397,6 +407,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.backgroundTime = .recording(log)
         }
@@ -420,6 +431,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.backgroundTime = .recording(log)
             $0.machineClient.connect = { _ in try await clock.sleep(for: .milliseconds(7500)) }
@@ -461,6 +473,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.backgroundTime = .recording(log)
             $0.machineClient.buy = { _ in
@@ -530,6 +543,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.backgroundTime = .recording(log)
             $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }

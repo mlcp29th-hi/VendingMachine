@@ -22,6 +22,7 @@ struct AppFeature {
         /// Sent once, as soon as the app runs. iOS may start it in the background, without a screen.
         case appLaunched
         case beaconEvent(BeaconEvent)
+        case alertTapped
         /// The user arrived at the machine while the app was not on screen.
         case arrivedWhileAway
         case enteredBackground
@@ -97,7 +98,12 @@ struct AppFeature {
 
             case .appLaunched:
                 @Shared(.alertsAreOn) var alertsAreOn
-                return alertsAreOn ? watchForBeacon() : .none
+                return .merge(listenForTaps(), alertsAreOn ? watchForBeacon() : .none)
+
+            case .alertTapped:
+                // With a connection, or while one is being made, the alert is out of date.
+                guard case .connect = state else { return .none }
+                return .send(.connect(.lookFor(name: MachineBeacon.vm07.machineName)))
 
             case .beaconEvent(.arrived):
                 return .run { send in
@@ -166,6 +172,14 @@ struct AppFeature {
 }
 
 extension AppFeature {
+    private func listenForTaps() -> Effect<Action> {
+        .run { send in
+            for await _ in notificationClient.taps() {
+                await send(.alertTapped)
+            }
+        }
+    }
+
     private func watchForBeacon() -> Effect<Action> {
         .run { send in
             for await event in beaconClient.events() {

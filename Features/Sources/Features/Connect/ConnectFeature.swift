@@ -9,6 +9,8 @@ struct ConnectFeature {
         var problem: BluetoothProblem?
         var connectingID: DiscoveredMachine.ID?
         var notice: Notice?
+        /// The name of a machine to connect to as soon as it is found.
+        var target: String?
 
         var problemMessage: String? {
             switch problem {
@@ -58,6 +60,8 @@ struct ConnectFeature {
 
     enum Action {
         case task
+        /// Looks for the machine with this name, and connects to it without another tap.
+        case lookFor(name: String)
         case scanUpdated(ScanUpdate)
         case machineTapped(DiscoveredMachine.ID)
         case connected
@@ -86,7 +90,7 @@ struct ConnectFeature {
             case let .scanUpdated(.machines(machines)):
                 state.machines = machines
                 state.problem = nil
-                return .none
+                return connectToTarget(&state)
 
             case let .scanUpdated(.unavailable(problem)):
                 state.machines = []
@@ -94,22 +98,13 @@ struct ConnectFeature {
                 return .none
 
             case let .machineTapped(id):
+                return connect(&state, to: id)
+
+            case let .lookFor(name):
                 guard state.connectingID == nil else { return .none }
-                state.connectingID = id
+                state.target = name
                 state.notice = nil
-                return .merge(
-                    .run { send in
-                        try await machineClient.connect(id: id)
-                        await send(.connected)
-                    } catch: { _, send in
-                        await send(.connectionFailed)
-                    },
-                    .run { send in
-                        try await clock.sleep(for: Self.connectionTimeout)
-                        await send(.connectionFailed)
-                    }
-                )
-                .cancellable(id: CancelID.connecting)
+                return connectToTarget(&state)
 
             case .connected:
                 return .merge(
@@ -126,5 +121,36 @@ struct ConnectFeature {
                 return .none
             }
         }
+    }
+}
+
+extension ConnectFeature {
+    /// Ignored while another connection is being made.
+    private func connect(_ state: inout State, to id: DiscoveredMachine.ID) -> Effect<Action> {
+        guard state.connectingID == nil else { return .none }
+        state.connectingID = id
+        state.notice = nil
+        state.target = nil
+        return .merge(
+            .run { send in
+                try await machineClient.connect(id: id)
+                await send(.connected)
+            } catch: { _, send in
+                await send(.connectionFailed)
+            },
+            .run { send in
+                try await clock.sleep(for: Self.connectionTimeout)
+                await send(.connectionFailed)
+            }
+        )
+        .cancellable(id: CancelID.connecting)
+    }
+
+    private func connectToTarget(_ state: inout State) -> Effect<Action> {
+        guard
+            let target = state.target,
+            let machine = state.machines.first(where: { $0.name == target })
+        else { return .none }
+        return connect(&state, to: machine.id)
     }
 }

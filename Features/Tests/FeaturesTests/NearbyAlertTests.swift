@@ -26,6 +26,7 @@ struct NearbyAlertTests {
             $0.continuousClock = TestClock()
             $0.date = DateGenerator { [now] in now.value }
             $0.beaconClient.events = { [beacon] in beacon.stream }
+            $0.notificationClient.taps = { .finished }
             $0.notificationClient.isAppActive = { [isAppActive] in isAppActive.value }
             $0.notificationClient.post = { [posted] alert in posted.withValue { $0.append(alert) } }
         }
@@ -127,11 +128,15 @@ struct NearbyAlertTests {
         #expect(isWatching.value)
     }
 
-    /// Nothing is overridden, so watching for the beacon or asking for permission fails the test.
+    /// Nothing else is overridden, so watching for the beacon or asking for permission fails the test.
     @Test func firstStart() async {
         #expect(!alertsAreOn)
         #expect(repeatLimit == .thirtyMinutes)
-        let store = TestStore(initialState: AppFeature.State()) { AppFeature() }
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.notificationClient.taps = { .finished }
+        }
         await store.send(.appLaunched)
         await store.finish()
     }

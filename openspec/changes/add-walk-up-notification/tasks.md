@@ -29,8 +29,8 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 5. Connect after a tap
 
-- [ ] 5.1 RED: test `AppFeature` for *Machine is found*, *Connection is being made* and *Already connected*
-- [ ] 5.2 GREEN: pass taps to `ConnectFeature` and connect when the target is found
+- [x] 5.1 RED: test `AppFeature` for *Machine is found*, *Connection is being made* and *Already connected*
+- [x] 5.2 GREEN: pass taps to `ConnectFeature` and connect when the target is found
 
 ## 6. Give up the search
 

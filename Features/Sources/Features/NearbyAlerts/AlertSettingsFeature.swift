@@ -9,10 +9,12 @@ struct AlertSettingsFeature {
         @Shared(.alertRepeatLimit) var repeatLimit
         /// Unknown until it has been read.
         var permissions: Permissions?
+        /// Whether iOS may still be showing its prompts.
+        var isRequestingPermissions = false
 
         /// Tells what keeps the alerts from working.
         var permissionMessage: String? {
-            guard alertsAreOn, let permissions else { return nil }
+            guard alertsAreOn, !isRequestingPermissions, let permissions else { return nil }
             guard permissions.notificationsAreAllowed else {
                 return "Allow notifications in Settings to get alerts."
             }
@@ -39,6 +41,7 @@ struct AlertSettingsFeature {
     enum Action {
         case alertsSwitched(on: Bool)
         case repeatLimitChosen(RepeatLimit)
+        case permissionsRequested
         case checkPermissions
         case permissionsRead(Permissions)
         case delegate(Delegate)
@@ -52,19 +55,26 @@ struct AlertSettingsFeature {
             switch action {
             case let .alertsSwitched(on):
                 state.$alertsAreOn.withLock { $0 = on }
+                state.isRequestingPermissions = on
                 // Reported at once. Closing the settings while iOS is still asking for permission
                 // ends this feature's effects, and must not keep the alerts from working.
                 return .merge(
                     .send(.delegate(.alertsSwitched(on: on))),
                     on ? .run { send in
                         _ = await notificationClient.requestAuthorization()
-                        await send(.checkPermissions)
+                        await send(.permissionsRequested)
                     } : .none
                 )
 
             case let .repeatLimitChosen(limit):
                 state.$repeatLimit.withLock { $0 = limit }
                 return .none
+
+            case .permissionsRequested:
+                state.isRequestingPermissions = false
+                // What was read before the user answered is out of date.
+                state.permissions = nil
+                return .send(.checkPermissions)
 
             case .checkPermissions:
                 return .run { send in

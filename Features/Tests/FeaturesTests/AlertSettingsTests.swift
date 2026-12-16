@@ -164,6 +164,30 @@ struct AlertSettingsTests {
         #expect(store.state.permissionMessage == Self.notificationsNeeded)
     }
 
+    /// iOS shows two prompts, and the app becomes active between them.
+    @Test func nothingIsExplainedUntilTheUserAnswers() async {
+        let (answer, continuation) = AsyncStream.makeStream(of: Void.self)
+        let store = makeStore(notifications: false, location: .whenInUse)
+        store.dependencies.notificationClient.requestAuthorization = {
+            for await _ in answer {}
+            return false
+        }
+        // Opening the screen reads the permissions, before the user was ever asked.
+        await store.send(.checkPermissions)
+        await store.receive(\.permissionsRead)
+
+        await store.send(.alertsSwitched(on: true))
+        #expect(store.state.permissionMessage == nil)
+        await store.send(.checkPermissions)
+        await store.receive(\.permissionsRead)
+        #expect(store.state.permissionMessage == nil)
+
+        continuation.finish()
+        await store.receive(\.permissionsRequested)
+        await store.receive(\.permissionsRead)
+        #expect(store.state.permissionMessage == Self.notificationsNeeded)
+    }
+
     /// The user may return from the Settings app.
     @Test func permissionsAreReadWhenTheAppBecomesActive() async {
         $alertsAreOn.withLock { $0 = true }

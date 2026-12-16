@@ -51,3 +51,17 @@ func eventually(
 func settle() async {
     try? await Task.sleep(for: .milliseconds(50))
 }
+
+extension TestClock<Duration> {
+    /// Whether something is still sleeping on this clock.
+    var isBeingWaitedOn: Bool {
+        get async {
+            do {
+                try await checkSuspension()
+                return false
+            } catch {
+                return true
+            }
+        }
+    }
+}

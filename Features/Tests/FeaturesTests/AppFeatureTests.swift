@@ -265,4 +265,57 @@ struct AppFeatureTests {
         await store.finish()
         #expect(disconnected.value)
     }
+
+    /// The login screen is the same after connecting and after the machine logged the user out,
+    /// apart from its message.
+    @Test(arguments: [nil, AppFeature.machineLoggedOutMessage])
+    func idleLoginScreenReleasesTheMachine(message: String?) async {
+        let clock = TestClock()
+        let disconnects = LockIsolated(0)
+        let store = TestStore(initialState: .login(LoginFeature.State(message: message))) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
+        }
+
+        await store.send(\.login.task)
+        await clock.advance(by: .milliseconds(29_999))
+        #expect(disconnects.value == 0)
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.login.delegate.idleTimedOut) {
+            $0 = .connect(ConnectFeature.State(notice: .releasedWhenIdle))
+        }
+        await store.finish()
+        #expect(disconnects.value == 1)
+        #expect(
+            ConnectFeature.Notice.releasedWhenIdle.message
+                == "Disconnected because the login screen was not used."
+        )
+    }
+
+    @Test func loginSucceedsBeforeTheIdleLimit() async {
+        let clock = TestClock()
+        let store = TestStore(
+            initialState: .login(LoginFeature.State(name: "alice", pin: "1234"))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.login = { _, _ in 50 }
+        }
+
+        await store.send(\.login.task)
+        #expect(await clock.isBeingWaitedOn)
+        await clock.advance(by: .seconds(29))
+        await store.send(\.login.loginTapped) { $0.modify(\.login) { $0.isWorking = true } }
+        await store.receive(\.login.loggedIn)
+        await store.receive(\.login.delegate.authenticated) {
+            $0 = .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        }
+
+        // Any release would call `disconnect`, which this test does not allow.
+        await clock.advance(by: .seconds(30))
+        #expect(store.state.is(\.shop))
+    }
 }

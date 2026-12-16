@@ -10,8 +10,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 2. Disconnect an idle login screen
 
-- [ ] 2.1 RED: test `LoginFeature` with a `TestClock` for *Typing restarts the wait* and *Refused attempt restarts the wait*, and `AppFeature` for *Nothing is entered* (including the notice text), *Login succeeds in time* and *Machine logged the user out*
-- [ ] 2.2 GREEN: implement the 30-second timer, the `idleTimedOut` delegate action and the `.releasedWhenIdle` notice, and start the timer when `LoginView` appears. Give existing login tests with a refused attempt a `TestClock` without changing what they check
+- [x] 2.1 RED: test `LoginFeature` with a `TestClock` for *Typing restarts the wait* and *Refused attempt restarts the wait*, and `AppFeature` for *Nothing is entered* (including the notice text), *Login succeeds in time* and *Machine logged the user out*
+- [x] 2.2 GREEN: implement the 30-second timer, the `idleTimedOut` delegate action and the `.releasedWhenIdle` notice, and start the timer when `LoginView` appears. Give existing login tests with a refused attempt a `TestClock` without changing what they check
 
 ## 3. Disconnect in the background
 

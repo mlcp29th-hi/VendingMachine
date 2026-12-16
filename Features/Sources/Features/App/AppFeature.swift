@@ -42,6 +42,9 @@ struct AppFeature {
             case .login(.delegate(.disconnectRequested)):
                 return release(&state)
 
+            case .login(.delegate(.idleTimedOut)):
+                return release(&state, notice: .releasedWhenIdle)
+
             case .machineEvent(.disconnected):
                 // A purchase still waiting for its reply may or may not have been paid for.
                 var notice = ConnectFeature.Notice.connectionLost
@@ -49,11 +52,14 @@ struct AppFeature {
                     notice = .connectionLostDuringPurchase
                 }
                 state = .connect(ConnectFeature.State(notice: notice))
-                return .cancel(id: CancelID.events)
+                return .merge(
+                    .cancel(id: CancelID.events),
+                    .cancel(id: LoginFeature.CancelID.idleTimer)
+                )
 
             case let .login(.delegate(.authenticated(name, balance))):
                 state = .shop(ShopFeature.State(name: name, balance: balance))
-                return .none
+                return .cancel(id: LoginFeature.CancelID.idleTimer)
 
             case .shop(.delegate(.loggedOut)):
                 return release(&state)
@@ -84,6 +90,7 @@ extension AppFeature {
         // Stop listening first, so that closing the link is not reported as a loss.
         return .merge(
             .cancel(id: CancelID.events),
+            .cancel(id: LoginFeature.CancelID.idleTimer),
             .cancel(id: ShopFeature.CancelID.balanceChecks),
             .run { _ in await machineClient.disconnect() }
         )

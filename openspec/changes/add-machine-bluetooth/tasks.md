@@ -134,7 +134,7 @@ This is radio code and project settings, so it has no RED task. It is checked by
 
 ## 23. Check everything together
 
-- [ ] 23.1 On an iPhone with the real machine, check: the permission prompt, finding and connecting, registering, a coin updating the balance, buying an item, a sold-out refund, logging out, the 2-minute logout, and switching the machine off while connected
+- [x] 23.1 On an iPhone with the real machine, check: the permission prompt, finding and connecting, registering, a coin updating the balance, buying an item, a sold-out refund, logging out, the 2-minute logout, and switching the machine off while connected
 - [x] 23.2 Run the full unit test suite and confirm that every test passes
 
 ## Workflow follow-up

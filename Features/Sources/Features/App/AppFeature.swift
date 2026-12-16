@@ -40,12 +40,7 @@ struct AppFeature {
                 .cancellable(id: CancelID.events, cancelInFlight: true)
 
             case .login(.delegate(.disconnectRequested)):
-                state = .connect(ConnectFeature.State())
-                // Stop listening first, so that closing the link is not reported as a loss.
-                return .merge(
-                    .cancel(id: CancelID.events),
-                    .run { _ in await machineClient.disconnect() }
-                )
+                return release(&state)
 
             case .machineEvent(.disconnected):
                 // A purchase still waiting for its reply may or may not have been paid for.

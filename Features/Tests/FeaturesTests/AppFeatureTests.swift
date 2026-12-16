@@ -452,6 +452,73 @@ struct AppFeatureTests {
         await store.finish()
         #expect(log.value == ["began", "disconnected", "ended"])
     }
+
+    @Test func itemIsStillBeingDispensed() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.buy = { _ in
+                try? await clock.sleep(for: .seconds(2))
+                return 40
+            }
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+
+        await store.send(\.shop.itemTapped, 1) { $0.modify(\.shop) { $0.purchase = .buying(1) } }
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.purchaseAccepted) {
+            $0.modify(\.shop) {
+                $0.balance = 40
+                $0.purchase = .dispensing(1)
+            }
+        }
+        await clock.advance(by: .seconds(3))
+        await store.receive(\.releaseCheck)
+        #expect(log.value == ["began"])
+
+        // The message ends at the same moment as the next check, so their order is not fixed.
+        store.exhaustivity = .off
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.dispensingFinished)
+        await store.skipReceivedActions()
+        await store.finish()
+        #expect(
+            store.state
+                == .connect(
+                    ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+                )
+        )
+        #expect(log.value == ["began", "disconnected", "ended"])
+    }
+
+    /// A purchase can outlast the 5 seconds before the machine has even replied.
+    @Test func purchaseIsStillWaitingForItsReply() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let state = AppFeature.State.shop(
+            ShopFeature.State(name: "ALICE", balance: 50, purchase: .buying(1))
+        )
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        #expect(store.state == state)
+        await store.send(.becameActive)
+        await store.finish()
+    }
 }
 
 extension BackgroundTimeClient {

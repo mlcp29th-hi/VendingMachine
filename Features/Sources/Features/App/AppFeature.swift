@@ -105,6 +105,8 @@ struct AppFeature {
                 case let .connect(connect):
                     // An attempt always ends, and then there is either a machine to release or not.
                     return connect.connectingID == nil ? .cancel(id: CancelID.releaseChecks) : .none
+                case let .shop(shop) where shop.isPurchaseInProgress:
+                    return .none
                 case .login, .shop:
                     return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
                 }

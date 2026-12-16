@@ -26,8 +26,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 5. Finish a purchase before disconnecting
 
-- [ ] 5.1 RED: test `AppFeature` for *Item is still being dispensed*
-- [ ] 5.2 GREEN: keep checking while a purchase is in progress
+- [x] 5.1 RED: test `AppFeature` for *Item is still being dispensed*
+- [x] 5.2 GREEN: keep checking while a purchase is in progress
 
 ## 6. Report a purchase result missed in the background
 

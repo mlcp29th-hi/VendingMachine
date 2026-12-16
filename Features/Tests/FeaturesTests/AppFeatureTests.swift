@@ -410,6 +410,48 @@ struct AppFeatureTests {
         await store.finish()
         #expect(log.value == ["began", "ended"])
     }
+
+    @Test func userLeavesWhileConnecting() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let machine = DiscoveredMachine(id: UUID(0), name: "HMSoft")
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(machines: [machine]))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.connect = { _ in try await clock.sleep(for: .milliseconds(7500)) }
+            $0.machineClient.events = { .finished }
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+        await store.send(\.connect.machineTapped, machine.id) {
+            $0.modify(\.connect) { $0.connectingID = machine.id }
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.releaseCheck)
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.releaseCheck)
+
+        await clock.advance(by: .milliseconds(500))
+        await store.receive(\.connect.connected)
+        await store.receive(\.connect.delegate.connected) { $0 = .login(LoginFeature.State()) }
+        #expect(log.value == ["began"])
+
+        await clock.advance(by: .milliseconds(500))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+            )
+        }
+        await store.finish()
+        #expect(log.value == ["began", "disconnected", "ended"])
+    }
 }
 
 extension BackgroundTimeClient {

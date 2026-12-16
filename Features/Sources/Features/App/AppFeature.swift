@@ -85,7 +85,7 @@ struct AppFeature {
                 return .send(.shop(.refunded(balance: balance)))
 
             case .enteredBackground:
-                if case .connect = state { return .none }
+                if case let .connect(connect) = state, connect.connectingID == nil { return .none }
                 return .run { send in
                     await backgroundTime.hold {
                         try? await clock.sleep(for: Self.backgroundLimit)
@@ -101,8 +101,13 @@ struct AppFeature {
                 return .cancel(id: CancelID.releaseChecks)
 
             case .releaseCheck:
-                if case .connect = state { return .cancel(id: CancelID.releaseChecks) }
-                return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
+                switch state {
+                case let .connect(connect):
+                    // An attempt always ends, and then there is either a machine to release or not.
+                    return connect.connectingID == nil ? .cancel(id: CancelID.releaseChecks) : .none
+                case .login, .shop:
+                    return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
+                }
 
             case .connect, .login, .shop, .machineEvent:
                 return .none

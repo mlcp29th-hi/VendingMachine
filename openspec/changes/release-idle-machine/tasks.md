@@ -21,8 +21,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 4. Release a connection that completes in the background
 
-- [ ] 4.1 RED: test `AppFeature` for *User leaves while connecting*
-- [ ] 4.2 GREEN: repeat the check every second while connecting
+- [x] 4.1 RED: test `AppFeature` for *User leaves while connecting*
+- [x] 4.2 GREEN: repeat the check every second while connecting
 
 ## 5. Finish a purchase before disconnecting
 

@@ -27,6 +27,8 @@ struct ConnectView: View {
                         Spacer()
                         ProgressView()
                     }
+                } footer: {
+                    if let hint = store.searchHint { Text(hint) }
                 }
             }
             .overlay {

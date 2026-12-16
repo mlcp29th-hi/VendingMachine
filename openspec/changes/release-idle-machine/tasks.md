@@ -36,8 +36,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 7. Hint that a machine may be in use
 
-- [ ] 7.1 RED: test `ConnectFeature.State` for *Searching for machines*, with and without a machine listed, and *Bluetooth is unavailable* for all three problems
-- [ ] 7.2 GREEN: add `searchHint` with the text "Don't see your machine? Someone else may be using it.", show it below the list in `ConnectView`, and check it in the previews
+- [x] 7.1 RED: test `ConnectFeature.State` for *Searching for machines*, with and without a machine listed, and *Bluetooth is unavailable* for all three problems
+- [x] 7.2 GREEN: add `searchHint` with the text "Don't see your machine? Someone else may be using it.", show it below the list in `ConnectView`, and check it in the previews
 
 ## 8. Check everything together
 

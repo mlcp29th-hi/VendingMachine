@@ -18,6 +18,12 @@ struct ConnectFeature {
             case nil: nil
             }
         }
+
+        /// The machine cannot be found while another phone is connected to it. The app cannot tell
+        /// that from a machine that is off or out of range.
+        var searchHint: String? {
+            problem == nil ? "Don't see your machine? Someone else may be using it." : nil
+        }
     }
 
     enum Notice: Equatable {

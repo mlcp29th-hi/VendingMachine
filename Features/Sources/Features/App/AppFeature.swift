@@ -1,13 +1,83 @@
 import ComposableArchitecture
 
+/// Shows one screen at a time, matching the machine's own state: not connected or connected.
 @Reducer
 struct AppFeature {
     @ObservableState
-    struct State: Equatable {}
+    enum State: Equatable {
+        case connect(ConnectFeature.State)
+        case login(LoginFeature.State)
+        case shop(ShopFeature.State)
 
-    enum Action {}
+        init() {
+            self = .connect(ConnectFeature.State())
+        }
+    }
+
+    enum Action {
+        case connect(ConnectFeature.Action)
+        case login(LoginFeature.Action)
+        case shop(ShopFeature.Action)
+        case machineEvent(MachineEvent)
+    }
+
+    static let machineLoggedOutMessage = "The machine logged you out. Log in again."
+
+    private enum CancelID { case events }
+
+    @Dependency(\.machineClient) private var machineClient
 
     var body: some ReducerOf<Self> {
-        EmptyReducer()
+        Reduce { state, action in
+            switch action {
+            case .connect(.delegate(.connected)):
+                state = .login(LoginFeature.State())
+                return .run { send in
+                    for await event in machineClient.events() {
+                        await send(.machineEvent(event))
+                    }
+                }
+                .cancellable(id: CancelID.events, cancelInFlight: true)
+
+            case .login(.delegate(.disconnectRequested)):
+                state = .connect(ConnectFeature.State())
+                // Stop listening first, so that closing the link is not reported as a loss.
+                return .merge(
+                    .cancel(id: CancelID.events),
+                    .run { _ in await machineClient.disconnect() }
+                )
+
+            case .machineEvent(.disconnected):
+                // A purchase still waiting for its reply may or may not have been paid for.
+                var notice = ConnectFeature.Notice.connectionLost
+                if case let .shop(shop) = state, case .buying = shop.purchase {
+                    notice = .connectionLostDuringPurchase
+                }
+                state = .connect(ConnectFeature.State(notice: notice))
+                return .cancel(id: CancelID.events)
+
+            case let .login(.delegate(.authenticated(name, balance))):
+                state = .shop(ShopFeature.State(name: name, balance: balance))
+                return .none
+
+            case .shop(.delegate(.loggedOut)):
+                state = .login(LoginFeature.State())
+                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+
+            case .shop(.delegate(.machineLoggedOut)):
+                state = .login(LoginFeature.State(message: Self.machineLoggedOutMessage))
+                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+
+            case let .machineEvent(.refunded(balance)):
+                guard case .shop = state else { return .none }
+                return .send(.shop(.refunded(balance: balance)))
+
+            case .connect, .login, .shop, .machineEvent:
+                return .none
+            }
+        }
+        .ifCaseLet(\.connect, action: \.connect) { ConnectFeature() }
+        .ifCaseLet(\.login, action: \.login) { LoginFeature() }
+        .ifCaseLet(\.shop, action: \.shop) { ShopFeature() }
     }
 }

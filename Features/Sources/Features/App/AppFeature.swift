@@ -107,7 +107,13 @@ struct AppFeature {
                     return connect.connectingID == nil ? .cancel(id: CancelID.releaseChecks) : .none
                 case let .shop(shop) where shop.isPurchaseInProgress:
                     return .none
-                case .login, .shop:
+                case let .shop(shop):
+                    // The user may not have seen how the purchase ended, and this screen goes away.
+                    return release(
+                        &state,
+                        notice: .releasedInBackground(purchaseMessage: shop.purchaseMessage)
+                    )
+                case .login:
                     return release(&state, notice: .releasedInBackground(purchaseMessage: nil))
                 }
 

@@ -25,6 +25,7 @@ struct ConnectFeature {
         case connectionLost
         case connectionLostDuringPurchase
         case releasedWhenIdle
+        /// Includes what the shop said about the latest purchase, which the user may have missed.
         case releasedInBackground(purchaseMessage: String?)
 
         var message: String {
@@ -35,7 +36,10 @@ struct ConnectFeature {
                 "Connection lost during a purchase. It may have gone through. "
                     + "Log in again and check your balance."
             case .releasedWhenIdle: "Disconnected because the login screen was not used."
-            case .releasedInBackground: "Disconnected because you left the app."
+            case let .releasedInBackground(purchaseMessage):
+                [purchaseMessage, "Disconnected because you left the app."]
+                    .compactMap(\.self)
+                    .joined(separator: " ")
             }
         }
     }

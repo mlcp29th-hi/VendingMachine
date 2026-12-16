@@ -31,8 +31,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 6. Report a purchase result missed in the background
 
-- [ ] 6.1 RED: test `AppFeature` for *Refund arrives in the background*, including the whole notice text
-- [ ] 6.2 GREEN: pass the shop's purchase message to the `.releasedInBackground` notice
+- [x] 6.1 RED: test `AppFeature` for *Refund arrives in the background*, including the whole notice text
+- [x] 6.2 GREEN: pass the shop's purchase message to the `.releasedInBackground` notice
 
 ## 7. Hint that a machine may be in use
 

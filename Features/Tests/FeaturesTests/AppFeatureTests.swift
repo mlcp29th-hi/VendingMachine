@@ -519,6 +519,48 @@ struct AppFeatureTests {
         await store.send(.becameActive)
         await store.finish()
     }
+
+    @Test func refundArrivesInTheBackground() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(
+                ShopFeature.State(name: "ALICE", balance: 40, purchase: .dispensing(1))
+            )
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+
+        await store.send(.enteredBackground)
+        await store.send(.machineEvent(.refunded(balance: 50)))
+        await store.receive(\.shop.refunded) {
+            $0.modify(\.shop) {
+                $0.balance = 50
+                $0.purchase = .refunded(1)
+            }
+        }
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(
+                    notice: .releasedInBackground(
+                        purchaseMessage: "Item 1 could not be dispensed. Your money was refunded."
+                    )
+                )
+            )
+        }
+        await store.finish()
+        #expect(log.value == ["began", "disconnected", "ended"])
+        #expect(
+            store.state[case: \.connect]?.notice?.message
+                == "Item 1 could not be dispensed. Your money was refunded. "
+                + "Disconnected because you left the app."
+        )
+    }
 }
 
 extension BackgroundTimeClient {

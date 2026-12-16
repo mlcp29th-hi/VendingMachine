@@ -19,6 +19,11 @@ struct AppFeature {
         case login(LoginFeature.Action)
         case shop(ShopFeature.Action)
         case machineEvent(MachineEvent)
+        /// Sent once, as soon as the app runs. iOS may start it in the background, without a screen.
+        case appLaunched
+        case beaconEvent(BeaconEvent)
+        /// The user arrived at the machine while the app was not on screen.
+        case arrivedWhileAway
         case enteredBackground
         case becameActive
         /// Releases the machine, if the app is still in the background and nothing needs it.
@@ -27,7 +32,7 @@ struct AppFeature {
 
     static let machineLoggedOutMessage = "The machine logged you out. Log in again."
 
-    private enum CancelID { case events, releaseChecks }
+    private enum CancelID { case events, releaseChecks, beacon }
 
     /// How long the app keeps the connection after the user leaves.
     private static let backgroundLimit = Duration.seconds(5)
@@ -36,8 +41,11 @@ struct AppFeature {
     private static let releaseCheckInterval = Duration.seconds(1)
 
     @Dependency(\.backgroundTime) private var backgroundTime
+    @Dependency(\.beaconClient) private var beaconClient
     @Dependency(\.continuousClock) private var clock
+    @Dependency(\.date) private var date
     @Dependency(\.machineClient) private var machineClient
+    @Dependency(\.notificationClient) private var notificationClient
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -84,6 +92,33 @@ struct AppFeature {
                 guard case .shop = state else { return .none }
                 return .send(.shop(.refunded(balance: balance)))
 
+            case .appLaunched:
+                @Shared(.alertsAreOn) var alertsAreOn
+                return alertsAreOn ? watchForBeacon() : .none
+
+            case .beaconEvent(.arrived):
+                return .run { send in
+                    // Someone who is already using the app needs no alert.
+                    guard await !notificationClient.isAppActive() else { return }
+                    await send(.arrivedWhileAway)
+                }
+
+            case .beaconEvent(.left):
+                return .none
+
+            case .arrivedWhileAway:
+                @Shared(.alertsAreOn) var alertsAreOn
+                @Shared(.alertRepeatLimit) var repeatLimit
+                @Shared(.alertsQuietSince) var quietSince
+                guard
+                    alertsAreOn,
+                    NearbyAlertPolicy.allowsAlert(
+                        at: date.now, quietSince: quietSince, limit: repeatLimit
+                    )
+                else { return .none }
+                $quietSince.withLock { $0 = date.now }
+                return .run { _ in await notificationClient.post(.machineNearby) }
+
             case .enteredBackground:
                 if case let .connect(connect) = state, connect.connectingID == nil { return .none }
                 return .run { send in
@@ -128,6 +163,15 @@ struct AppFeature {
 }
 
 extension AppFeature {
+    private func watchForBeacon() -> Effect<Action> {
+        .run { send in
+            for await event in beaconClient.events() {
+                await send(.beaconEvent(event))
+            }
+        }
+        .cancellable(id: CancelID.beacon, cancelInFlight: true)
+    }
+
     /// Closes the connection so that other phones can find the machine, and returns to the
     /// connection screen.
     private func release(_ state: inout State, notice: ConnectFeature.Notice? = nil) -> Effect<Action> {

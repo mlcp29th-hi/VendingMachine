@@ -18,9 +18,9 @@ This is iOS and project setup, so it has no RED task. It is checked on a device.
 
 ## 3. Announce an arrival
 
-- [ ] 3.1 RED: test `AppFeature` for *User arrives* (including the notification's text), *App is already open*, *User leaves*, *App is started again*, *App was restarted*, *Alerts are turned off* and *First start*
-- [ ] 3.2 GREEN: add `NotificationClient`, the stored settings and the `appLaunched` action, and post the alert when the policy allows it
-- [ ] 3.3 Create the store and send `appLaunched` in the app's initializer, and implement the live `NotificationClient`. Check that the app builds for a device and starts in the Simulator
+- [x] 3.1 RED: test `AppFeature` for *User arrives* (including the notification's text), *App is already open*, *User leaves*, *App is started again*, *App was restarted*, *Alerts are turned off* and *First start*
+- [x] 3.2 GREEN: add `NotificationClient`, the stored settings and the `appLaunched` action, and post the alert when the policy allows it
+- [x] 3.3 Create the store and send `appLaunched` in the app's initializer, and implement the live `NotificationClient`. Check that the app builds for a device and starts in the Simulator
 
 ## 4. Stay quiet after a connection
 

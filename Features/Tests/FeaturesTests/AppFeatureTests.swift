@@ -102,23 +102,30 @@ struct AppFeatureTests {
         }
     }
 
-    @Test func logout() async {
+    /// A refusal means that the machine had already logged the user out.
+    @Test(arguments: [nil, MachineError.refused])
+    func logout(error: MachineError?) async {
+        let disconnects = LockIsolated(0)
         let store = TestStore(
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
             AppFeature()
         } withDependencies: {
-            $0.machineClient.logout = {}
+            $0.machineClient.logout = { if let error { throw error } }
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
 
         await store.send(\.shop.logoutTapped)
         await store.receive(\.shop.logoutFinished)
-        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .connect(ConnectFeature.State()) }
+        await store.finish()
+        #expect(disconnects.value == 1)
     }
 
     @Test func checksStopAfterLoggingOut() async {
         let clock = TestClock()
         let checks = LockIsolated(0)
+        let disconnects = LockIsolated(0)
         let store = TestStore(
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
@@ -130,6 +137,7 @@ struct AppFeatureTests {
                 checks.withValue { $0 += 1 }
                 return 50
             }
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
 
         await store.send(\.shop.task)
@@ -137,11 +145,12 @@ struct AppFeatureTests {
         await store.receive(\.shop.balanceChecked)
         await store.send(\.shop.logoutTapped)
         await store.receive(\.shop.logoutFinished)
-        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .connect(ConnectFeature.State()) }
 
         let before = checks.value
         await clock.advance(by: .seconds(10))
         #expect(checks.value == before)
+        #expect(disconnects.value == 1)
     }
 
     @Test func idleUserIsLoggedOut() async {

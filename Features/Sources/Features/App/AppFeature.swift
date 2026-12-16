@@ -61,8 +61,7 @@ struct AppFeature {
                 return .none
 
             case .shop(.delegate(.loggedOut)):
-                state = .login(LoginFeature.State())
-                return .cancel(id: ShopFeature.CancelID.balanceChecks)
+                return release(&state)
 
             case .shop(.delegate(.machineLoggedOut)):
                 state = .login(LoginFeature.State(message: Self.machineLoggedOutMessage))
@@ -79,5 +78,19 @@ struct AppFeature {
         .ifCaseLet(\.connect, action: \.connect) { ConnectFeature() }
         .ifCaseLet(\.login, action: \.login) { LoginFeature() }
         .ifCaseLet(\.shop, action: \.shop) { ShopFeature() }
+    }
+}
+
+extension AppFeature {
+    /// Closes the connection so that other phones can find the machine, and returns to the
+    /// connection screen.
+    private func release(_ state: inout State, notice: ConnectFeature.Notice? = nil) -> Effect<Action> {
+        state = .connect(ConnectFeature.State(notice: notice))
+        // Stop listening first, so that closing the link is not reported as a loss.
+        return .merge(
+            .cancel(id: CancelID.events),
+            .cancel(id: ShopFeature.CancelID.balanceChecks),
+            .run { _ in await machineClient.disconnect() }
+        )
     }
 }

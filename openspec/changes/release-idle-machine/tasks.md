@@ -4,8 +4,8 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 ## 1. Disconnect on logout
 
-- [ ] 1.1 RED: change the `AppFeature` tests for *Logout* and *Checks stop after logging out* to expect the connection screen without a notice and one call to `disconnect`, and add a test for *Machine had already logged the user out*. The old expectation is replaced because the requirement changed
-- [ ] 1.2 GREEN: add the release helper to `AppFeature` and use it for logging out
+- [x] 1.1 RED: change the `AppFeature` tests for *Logout* and *Checks stop after logging out* to expect the connection screen without a notice and one call to `disconnect`, and add a test for *Machine had already logged the user out*. The old expectation is replaced because the requirement changed
+- [x] 1.2 GREEN: add the release helper to `AppFeature` and use it for logging out
 - [ ] 1.3 REFACTOR: use the helper for the Disconnect button too, with all unit tests still passing
 
 ## 2. Disconnect an idle login screen

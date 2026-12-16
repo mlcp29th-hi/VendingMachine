@@ -17,11 +17,11 @@ A temporary test on an iPhone on 2026-12-17, switching the machine off and on, s
 | App before the test | Arriving and leaving reported | Reports per event in the log |
 |---|---|---|
 | Open | Yes | 1 |
-| In the background | Yes | 1 |
+| In the background | Yes | 1 at first, 2 when repeated |
 | Stopped from Xcode | Yes, iOS started the app | 2, in the same second |
 | Closed from the app switcher | Yes, iOS started the app | 2, in the same second |
 
-In the last two cases iOS started the app to report leaving, and the same process then received the arrival. Why events come twice there is unknown. Still to be measured: how long after the beacon changes iOS reports it, and how soon the beacon returns after a session.
+In the last two cases iOS started the app to report leaving, and the same process then received the arrival. Why events can come twice is unknown, so the app must expect it in any state. Still to be measured: how long after the beacon changes iOS reports it, and how soon the beacon returns after a session.
 
 ## Goals / Non-Goals
 

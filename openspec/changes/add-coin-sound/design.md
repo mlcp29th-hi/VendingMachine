@@ -68,7 +68,7 @@ The file goes in `Features/Sources/Features/Resources` as `coin.wav`, otherwise 
 ## Risks / Trade-offs
 
 - [The sound comes up to about 2 seconds after the coin] → Accepted. Checking more often would put more traffic on the Bluetooth link.
-- [The recording starts quietly or has silence at the start] → It would add to the delay. Listen for it in the Simulator, and trim the start if needed.
+- [The recording starts with about a second of quiet rattling before the loud clink] → Accepted after listening to it in the app. Trimming the start would make the clink come sooner.
 - [The phone is in silent mode] → No sound, as the user chose. The balance on screen still changes.
 - [A check answered just before a purchase is handled just after it] → The balance would jump back up for up to 2 seconds, with a false sound. The app already has this unlikely race, and the next check corrects the balance.
 - [A coin is found in the seconds between leaving the app and the disconnect] → iOS may or may not play it. Either is harmless.

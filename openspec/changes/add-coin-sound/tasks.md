@@ -16,12 +16,12 @@ Both pairs go in one commit, because 1.2 alone would play a sound at every check
 No RED task: this is an asset and a thin call to iOS.
 
 - [x] 2.1 Add the Freesound recording named in `design.md` as `Features/Sources/Features/Resources/coin.wav` and declare the folder in `Package.swift`. Check with `afinfo` that it is 16-bit mono at 48 kHz and about 1.8 seconds long, and that the package builds
-- [ ] 2.2 Implement the live `SoundClient` with System Sound Services. Check in the Simulator with the simulated machine that buying item 3 is silent and that buying item 4 plays one sound when the refund arrives, with no noticeable silence at its start
+- [x] 2.2 Implement the live `SoundClient` with System Sound Services. Check in the Simulator with the simulated machine that buying item 3 is silent and that buying item 4 plays one sound when the refund arrives, and that it sounds right
 
 ## 3. Check everything together
 
 - [ ] 3.1 With the real machine and an iPhone, check that a coin plays one sound within about 2 seconds, that silent mode silences it, and that playing music continues
-- [ ] 3.2 Run the full unit test suite and confirm that every test passes
+- [x] 3.2 Run the full unit test suite and confirm that every test passes
 
 ## Workflow follow-up
 

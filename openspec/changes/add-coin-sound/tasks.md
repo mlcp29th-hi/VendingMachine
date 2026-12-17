@@ -6,10 +6,10 @@ Run the unit tests with the command in `AGENTS.md`. Every RED task is done when 
 
 Both pairs go in one commit, because 1.2 alone would play a sound at every check.
 
-- [ ] 1.1 RED: add `SoundClient` with `playCoin`, its preview and test values, and a live value that does nothing yet. Test `ShopFeature` with a counting `playCoin` for *Coin is heard*, *Several coins between two checks*, *Coins found by separate checks* and *Refund is heard*. The tests fail because the count stays 0
-- [ ] 1.2 GREEN: play the sound in each of the four actions that receive a balance. Give existing tests that now reach `playCoin` a replacement that does nothing, without changing what they check
-- [ ] 1.3 RED: test `ShopFeature` for *Balance is unchanged*, *Purchase in the app*, *Purchase at the machine*, *Refused purchase shows a lower balance* and *Refund handled before the acceptance is silent*, and `AppFeature` for *Balance after login*. The tests fail because every balance plays a sound
-- [ ] 1.4 GREEN: replace the four calls with one `.onChange(of: \.balance)` that plays only when the balance goes up
+- [x] 1.1 RED: add `SoundClient` with `playCoin`, its preview and test values, and a live value that does nothing yet. Test `ShopFeature` with a counting `playCoin` for *Coin is heard*, *Several coins between two checks*, *Coins found by separate checks* and *Refund is heard*. The tests fail because the count stays 0
+- [x] 1.2 GREEN: play the sound in each of the four actions that receive a balance. Give existing tests that now reach `playCoin` a replacement that does nothing, without changing what they check
+- [x] 1.3 RED: test `ShopFeature` for *Balance is unchanged*, *Purchase in the app*, *Purchase at the machine*, *Refused purchase shows a lower balance* and *Refund handled before the acceptance is silent*, and `AppFeature` for *Balance after login*. The tests fail because every balance plays a sound
+- [x] 1.4 GREEN: replace the four calls with one `.onChange(of: \.balance)` that plays only when the balance goes up
 
 ## 2. Make the sound audible
 

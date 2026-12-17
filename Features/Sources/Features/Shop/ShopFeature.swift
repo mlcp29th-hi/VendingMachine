@@ -86,6 +86,7 @@ struct ShopFeature {
 
     @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
+    @Dependency(\.soundClient) private var soundClient
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -199,6 +200,11 @@ struct ShopFeature {
                 // A lost connection is reported by the connection event instead.
                 return .none
             }
+        }
+        .onChange(of: \.balance) { oldBalance, state in
+            // Money arrived: coins at the machine, or a refund.
+            guard state.balance > oldBalance else { return .none }
+            return .run { _ in await soundClient.playCoin() }
         }
     }
 }

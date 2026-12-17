@@ -38,6 +38,7 @@ struct ShopFeatureTests {
         } withDependencies: {
             $0.continuousClock = clock
             $0.machineClient.balance = { 10 }
+            $0.soundClient.playCoin = {}
         }
 
         let checks = await store.send(.task)
@@ -156,6 +157,7 @@ struct ShopFeatureTests {
 
     @Test func soldOutItem() async {
         let store = makeStore(balance: 50) { _ in 30 }
+        store.dependencies.soundClient.playCoin = {}
         await store.send(.itemTapped(1)) { $0.purchase = .buying(1) }
         await store.receive(\.purchaseAccepted) {
             $0.balance = 30

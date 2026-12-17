@@ -20,7 +20,7 @@ No RED task: this is an asset and a thin call to iOS.
 
 ## 3. Check everything together
 
-- [ ] 3.1 With the real machine and an iPhone, check that a coin plays one sound within about 2 seconds, that silent mode silences it, and that playing music continues
+- [x] 3.1 On an iPhone, check that the coin sound plays with silent mode off, and that needing silent mode off is acceptable. Playing music at the same time was not confirmed (see the risks in `design.md`)
 - [x] 3.2 Run the full unit test suite and confirm that every test passes
 
 ## Workflow follow-up

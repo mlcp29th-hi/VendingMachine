@@ -69,6 +69,7 @@ The file goes in `Features/Sources/Features/Resources` as `coin.wav`, otherwise 
 
 - [The sound comes up to about 2 seconds after the coin] → Accepted. Checking more often would put more traffic on the Bluetooth link.
 - [The recording starts with about a second of quiet rattling before the loud clink] → Accepted after listening to it in the app. Trimming the start would make the clink come sooner.
-- [The phone is in silent mode] → No sound, as the user chose. The balance on screen still changes.
+- [The phone is in silent mode, or its ringer volume is low] → No sound. Accepted after trying it on an iPhone. The balance on screen still changes.
+- [Playing music at the same time was not confirmed on an iPhone] → System sounds should not stop music. If they do, `AVAudioPlayer` with an ambient audio session is the fallback.
 - [A check answered just before a purchase is handled just after it] → The balance would jump back up for up to 2 seconds, with a false sound. The app already has this unlikely race, and the next check corrects the balance.
 - [A coin is found in the seconds between leaving the app and the disconnect] → iOS may or may not play it. Either is harmless.

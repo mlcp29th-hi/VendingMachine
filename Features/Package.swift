@@ -21,7 +21,8 @@ let package = Package(
     targets: [
         .target(
             name: "Features",
-            dependencies: [.tca]
+            dependencies: [.tca],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "FeaturesTests",

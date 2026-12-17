@@ -10,7 +10,7 @@ struct SoundClient: Sendable {
 extension SoundClient: DependencyKey {
     static let previewValue = Self(playCoin: {})
 
-    static let liveValue = Self(playCoin: {})
+    static let liveValue = live()
 
     static let testValue = Self()
 }

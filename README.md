@@ -22,8 +22,8 @@ app 以 SwiftUI 和 [The Composable Architecture](https://github.com/pointfreeco
   - [藍牙通訊](#藍牙通訊)
   - [iBeacon 偵測](#ibeacon-偵測)
 - [開發方法與驗證](#開發方法與驗證)
-  - [先寫規格：OpenSpec](#先寫規格openspec)
-  - [先寫測試：單元測試](#先寫測試單元測試)
+  - [先寫規格：OpenSpec（SDD）](#先寫規格openspecsdd)
+  - [先寫測試：單元測試（TDD）](#先寫測試單元測試tdd)
   - [模擬販賣機](#模擬販賣機)
 - [編譯與執行](#編譯與執行)
 - [可調整參數](#可調整參數)
@@ -151,9 +151,9 @@ iOS 不會說 iBeacon 屬於哪個藍牙裝置，所以 app 用固定的設定�
 
 ## 開發方法與驗證
 
-細節見 [AGENTS.md](AGENTS.md)。
+這個專案結合規格驅動開發（Spec-Driven Development，SDD）和測試驅動開發（Test-Driven Development，TDD）：先用 OpenSpec 寫出規格，規格裡的每個情境再先寫成測試，最後才寫程式。細節見 [AGENTS.md](AGENTS.md)。
 
-### 先寫規格：OpenSpec
+### 先寫規格：OpenSpec（SDD）
 
 新功能在寫程式之前，先在 `openspec/changes/` 寫一份變更：提案、規格（用情境描述 app 該有的行為）、設計和工作清單，確認後才實作。完成後規格合併到 `openspec/specs/`，變更移到 `openspec/changes/archive/`。
 
@@ -166,11 +166,17 @@ iOS 不會說 iBeacon 屬於哪個藍牙裝置，所以 app 用固定的設定�
 | `machine-purchase` | 商品、購買、退款、購買失敗的說明 |
 | `nearby-alerts` | 走近通知與其設定 |
 
-### 先寫測試：單元測試
+### 先寫測試：單元測試（TDD）
 
 `Features/Tests/FeaturesTests/` 用 Swift Testing 寫了 129 個測試，reducer 用 TCA 的 `TestStore` 測試。藍牙、時鐘、通知、iBeacon 都換成假的，所以測試不需要販賣機和實體手機，也不用真的等待：例如「30 秒沒操作就斷線」是讓測試時鐘前進 30 秒來驗證。
 
-規格裡的每個情境都有對應的測試。修 bug 或加功能時先寫一個會失敗的測試，再改程式讓它通過。
+規格裡的每個情境都有對應的測試。每個行為都照下面三步驟開發：
+
+1. **Red**：先寫一個新行為的測試，執行並確認它因為結果不符而失敗。編譯錯誤不算，缺少的型別或函式要先補一個最小的空殼。
+2. **Green**：只寫剛好能讓測試通過的程式，再跑全部單元測試。
+3. **Refactor**：在不改變行為的前提下整理程式，全部單元測試仍要通過。
+
+修 bug 時也一樣，先寫一個能重現 bug 的測試。不能為了通過而放寬、跳過或刪除測試。測試和讓它通過的程式放在同一個 commit，所以每個 commit 都能通過全部測試。
 
 `Features` 只支援 iOS，所以要在 iOS 模擬器上跑測試：
 

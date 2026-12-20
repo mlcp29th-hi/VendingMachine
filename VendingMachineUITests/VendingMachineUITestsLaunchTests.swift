@@ -1,14 +1,10 @@
-//
-//  VendingMachineUITestsLaunchTests.swift
-//  VendingMachineUITests
-//
-//  Created by 吳承翰 on 2026/12/15.
-//
+// 啟動畫面的 UI 測試：在每種外觀設定下啟動 app 並截圖。目前是 Xcode 產生的範本。
 
 import XCTest
 
 final class VendingMachineUITestsLaunchTests: XCTestCase {
 
+    /// 在每種 UI 設定（例如淺色、深色模式）下各跑一次。
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true
     }
@@ -17,14 +13,14 @@ final class VendingMachineUITestsLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// 啟動 app 並把啟動畫面的截圖附在測試結果裡。
     @MainActor
     func testLaunch() throws {
         let app = XCUIApplication()
         app.launch()
 
-        // Insert steps here to perform after app launch but before taking a screenshot,
-        // such as logging into a test account or navigating somewhere in the app
-        // XCUIAutomation Documentation
+        // 可以在這裡加入啟動後、截圖前的步驟，例如登入測試帳戶或切到某個畫面。
+        // XCUIAutomation 文件：
         // https://developer.apple.com/documentation/xcuiautomation
 
         let attachment = XCTAttachment(screenshot: app.screenshot())

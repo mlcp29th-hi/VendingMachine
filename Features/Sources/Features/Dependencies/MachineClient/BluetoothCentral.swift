@@ -1,12 +1,14 @@
+// 用 Core Bluetooth 掃描、連線販賣機的 HM-10 藍牙模組，並收發原始資料。
+// 指令和回覆的規則不在這裡，由 MachineLink 處理。
+
 @preconcurrency import CoreBluetooth
 import Foundation
 
-/// Finds and connects to the machine's HM-10 Bluetooth module, and moves bytes to and from it.
-/// It makes no protocol decisions: `MachineLink` does.
+/// 找到並連上販賣機的 HM-10 藍牙模組，負責收發位元組，不處理通訊協定。
 ///
-/// Every CoreBluetooth object is touched on `queue` only, which is what makes this safe to share.
+/// 所有 Core Bluetooth 物件都只在 `queue` 上存取，所以可以安全地跨執行緒共用。
 final class BluetoothCentral: NSObject, @unchecked Sendable {
-    /// The HM-10's default service, and its one characteristic that carries both directions.
+    /// HM-10 預設的服務，以及它唯一的特徵，收發都用這個特徵。
     static let service = CBUUID(string: "FFE0")
     static let characteristic = CBUUID(string: "FFE1")
 
@@ -23,8 +25,9 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
     private var received: AsyncStream<Data>.Continuation?
     private var link: MachineLink?
 
-    // MARK: Scanning
+    // MARK: 掃描
 
+    /// 開始掃描販賣機，回報找到的販賣機或藍牙無法使用的原因，直到串流結束。
     func scan() -> AsyncStream<ScanUpdate> {
         AsyncStream { continuation in
             let token = UUID()
@@ -32,12 +35,12 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
                 scanContinuation = continuation
                 scanToken = token
                 found = [:]
-                // Creating the manager is what asks the user for permission.
+                // 建立 manager 時 iOS 才會詢問藍牙權限。
                 if central == nil { central = CBCentralManager(delegate: self, queue: queue) }
                 if let central, central.state != .unknown { publish(state: central.state) }
             }
             continuation.onTermination = { [self] _ in
-                // A newer scan may have started already, and it must not be stopped.
+                // 可能已經有較新的掃描開始了，不能把它停掉。
                 queue.async { [self] in
                     guard scanToken == token else { return }
                     scanContinuation = nil
@@ -47,6 +50,7 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         }
     }
 
+    /// 依照藍牙的狀態開始掃描，或回報無法使用的原因。
     private func publish(state: CBManagerState) {
         guard let scanContinuation else { return }
         switch state {
@@ -67,14 +71,16 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         }
     }
 
+    /// 目前找到的販賣機，依名稱排序，讓清單順序固定。
     private func machines() -> [DiscoveredMachine] {
         found
             .map { DiscoveredMachine(id: $0.key, name: $0.value.name) }
             .sorted { ($0.name ?? "", $0.id.uuidString) < ($1.name ?? "", $1.id.uuidString) }
     }
 
-    // MARK: Connecting
+    // MARK: 連線
 
+    /// 連到掃描時找到的販賣機，直到可以收發指令才返回。
     func connect(id: UUID) async throws {
         try await withTaskCancellationHandler {
             try Task.checkCancellation()
@@ -96,6 +102,7 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         }
     }
 
+    /// 連線失敗：取消連線並回報錯誤。
     private func failConnecting(_ error: any Error) {
         guard let continuation = connecting else { return }
         connecting = nil
@@ -105,7 +112,9 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         continuation.resume(throwing: error)
     }
 
-    /// Notifications are on, so the machine's first reply cannot be missed.
+    /// 連線完成：建立 MachineLink 來收發指令。
+    ///
+    /// 這時特徵的通知已經打開，所以不會漏掉販賣機的第一個回覆。
     private func finishConnecting() {
         guard let continuation = connecting else { return }
         connecting = nil
@@ -125,8 +134,9 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         continuation.resume()
     }
 
-    // MARK: Using the connection
+    // MARK: 使用連線
 
+    /// 目前連線的 MachineLink；沒有連線時丟出錯誤。
     func activeLink() throws -> MachineLink {
         guard let link = queue.sync(execute: { self.link }) else {
             throw MachineError.disconnected
@@ -134,21 +144,24 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         return link
     }
 
+    /// 目前連線的事件，例如退款和斷線。
     func events() -> AsyncStream<MachineEvent> {
         queue.sync { link?.events ?? AsyncStream { $0.finish() } }
     }
 
+    /// 中斷目前的連線。
     func disconnect() async {
         let link = queue.sync { self.link }
         await link?.disconnect()
     }
 
+    /// 把資料寫給販賣機，超過一個封包的長度時分段寫出。
     private func write(_ data: Data) {
         guard let peripheral, let characteristic else { return }
-        // HM-10 clones differ in which kind of write they accept.
+        // 不同廠牌的 HM-10 相容模組接受的寫入方式不同。
         let type: CBCharacteristicWriteType =
             characteristic.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
-        // The longest command is 20 bytes, which fits one packet, but never write more than allowed.
+        // 最長的指令是 20 個位元組，放得進一個封包，但仍然不寫超過允許的長度。
         let size = max(1, min(20, peripheral.maximumWriteValueLength(for: type)))
         var start = data.startIndex
         while start < data.endIndex {
@@ -158,6 +171,8 @@ final class BluetoothCentral: NSObject, @unchecked Sendable {
         }
     }
 }
+
+// MARK: 藍牙事件
 
 extension BluetoothCentral: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -194,7 +209,7 @@ extension BluetoothCentral: CBCentralManagerDelegate {
         error: (any Error)?
     ) {
         guard peripheral.identifier == self.peripheral?.identifier else { return }
-        // Ending the packets makes the link close itself and report the loss.
+        // 結束封包串流，MachineLink 就會自行關閉並回報連線中斷。
         received?.finish()
         received = nil
         link = nil
@@ -204,6 +219,7 @@ extension BluetoothCentral: CBCentralManagerDelegate {
     }
 }
 
+// 連線後依序：找服務 → 找特徵 → 打開通知 → 連線完成。收到的資料交給 MachineLink。
 extension BluetoothCentral: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
         guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == Self.service })

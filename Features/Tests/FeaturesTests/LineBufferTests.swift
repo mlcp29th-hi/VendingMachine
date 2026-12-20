@@ -1,9 +1,12 @@
+// LineBuffer 的測試：封包切在任何位置都能拼出完整的回覆。
+
 import Foundation
 import Testing
 
 @testable import Features
 
 struct LineBufferTests {
+    /// 把封包依序交給 LineBuffer，回傳解析出的回覆。
     private func replies(from packets: String...) -> [MachineReply] {
         var buffer = LineBuffer()
         return packets

@@ -1,6 +1,9 @@
+// 登入畫面的邏輯：用名稱和 PIN 登入或註冊，顯示失敗原因，
+// 30 秒沒有操作就斷線，讓其他人可以使用販賣機。
+
 import ComposableArchitecture
 
-/// Logs in to, or registers on, the connected machine.
+/// 在已連線的販賣機上登入或註冊帳戶。
 @Reducer
 struct LoginFeature {
     @ObservableState
@@ -10,6 +13,7 @@ struct LoginFeature {
         var isWorking = false
         var message: String?
 
+        /// 名稱和 PIN 格式正確、且沒有請求在進行中時，才能登入或註冊。
         var canSubmit: Bool {
             Credentials.isValidName(name) && Credentials.isValidPIN(pin) && !isWorking
         }
@@ -19,7 +23,7 @@ struct LoginFeature {
     enum Delegate: Equatable {
         case disconnectRequested
         case authenticated(name: String, balance: Int)
-        /// The user has entered nothing for a while, so others should get the machine.
+        /// 使用者一段時間沒有輸入，應該把販賣機讓給其他人。
         case idleTimedOut
     }
 
@@ -36,12 +40,13 @@ struct LoginFeature {
 
     enum CancelID { case idleTimer }
 
-    /// How long the screen keeps the machine from others without any input.
+    /// 沒有任何輸入時，這個畫面最多佔用販賣機多久。
     private static let idleLimit = Duration.seconds(30)
 
     @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
+    /// 處理輸入、登入和註冊的結果，並在每次輸入後重新計算閒置時間。
     var body: some ReducerOf<Self> {
         BindingReducer()
         Reduce { state, action in
@@ -58,11 +63,11 @@ struct LoginFeature {
                 }
 
             case let .loggedIn(balance):
-                // `isWorking` stays set: this screen is replaced by the shop.
+                // 不用清除 `isWorking`：這個畫面接著會換成商品畫面。
                 return .send(.delegate(.authenticated(name: state.name.uppercased(), balance: balance)))
 
             case .failed(.disconnected):
-                // The connection event takes the user back to the connection screen.
+                // 連線中斷的事件會帶使用者回到連線畫面，這裡不用處理。
                 return .none
 
             case let .failed(error):
@@ -85,7 +90,9 @@ struct LoginFeature {
 }
 
 extension LoginFeature {
-    /// Does nothing during an attempt, so that a pending request is never cut off.
+    /// 重新開始閒置計時，時間到就要求斷線。
+    ///
+    /// 請求進行中時不計時，避免等待中的請求被中途切斷。
     private func restartIdleTimer(_ state: State) -> Effect<Action> {
         guard !state.isWorking else { return .none }
         return .run { send in
@@ -95,7 +102,7 @@ extension LoginFeature {
         .cancellable(id: CancelID.idleTimer, cancelInFlight: true)
     }
 
-    /// Sends one request that answers with the account's balance. Ignored while another is pending.
+    /// 送出登入或註冊請求，成功時回傳帳戶餘額。已有請求在進行中時會忽略。
     private func submit(
         _ state: inout State,
         _ request: @escaping @Sendable (_ name: String, _ pin: String) async throws -> Int

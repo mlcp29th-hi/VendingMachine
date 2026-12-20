@@ -1,3 +1,5 @@
+// MachineReply 的測試：認得販賣機的每種回覆，忽略其他文字和格式錯誤的餘額。
+
 import Testing
 
 @testable import Features

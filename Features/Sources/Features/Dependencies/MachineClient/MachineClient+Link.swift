@@ -1,5 +1,7 @@
+// 把 MachineClient 的各個指令接到 MachineLink：送出指令、把回覆轉成餘額或錯誤。
+
 extension MachineClient {
-    /// Sends the commands over the link to the connected machine.
+    /// 透過連線把指令送給已連線的販賣機。
     mutating func sendCommands(
         over link: @escaping @Sendable () async throws -> MachineLink
     ) {
@@ -12,16 +14,18 @@ extension MachineClient {
 }
 
 extension MachineLink {
+    /// 送出指令，回傳回覆中的餘額；被拒絕時丟出對應的錯誤。
     fileprivate func balance(after command: MachineCommand) async throws -> Int {
         let reply = try await send(command)
         try reply.throwIfRefused()
-        // The link accepts only a balance or a refusal here.
+        // MachineLink 在這裡只會接受餘額或拒絕的回覆，其他情況當作斷線。
         guard case let .balance(balance) = reply else { throw MachineError.disconnected }
         return balance
     }
 }
 
 extension MachineReply {
+    /// 回覆是拒絕時丟出對應的錯誤。
     fileprivate func throwIfRefused() throws {
         switch self {
         case .refused: throw MachineError.refused

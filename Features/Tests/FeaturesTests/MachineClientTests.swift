@@ -1,3 +1,5 @@
+// MachineClient 的測試：每個指令送出的文字，以及回覆如何轉成餘額或錯誤。
+
 import ComposableArchitecture
 import Testing
 
@@ -14,7 +16,7 @@ struct MachineClientTests {
         self.client = client
     }
 
-    /// Runs a command, answers it once the machine has received something, and returns the result.
+    /// 執行指令，等販賣機收到後送出回覆，並回傳結果。
     private func run<Value: Sendable>(
         answering reply: String,
         _ command: @escaping @Sendable (MachineClient) async throws -> Value

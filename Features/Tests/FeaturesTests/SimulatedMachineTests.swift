@@ -1,3 +1,5 @@
+// 模擬販賣機的測試：新帳戶有錢、購買扣款、商品 4 會退款等規則。
+
 import Foundation
 import Testing
 

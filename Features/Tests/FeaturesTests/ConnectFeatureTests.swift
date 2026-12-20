@@ -1,3 +1,5 @@
+// 連線畫面的測試：掃描清單、藍牙問題、連線成功、失敗與逾時、尋找通知裡的販賣機。
+
 import ComposableArchitecture
 import Foundation
 import Testing
@@ -9,7 +11,7 @@ struct ConnectFeatureTests {
     private let hmSoft = DiscoveredMachine(id: UUID(0), name: "HMSoft")
     private let team7 = DiscoveredMachine(id: UUID(1), name: "Team7")
 
-    /// A store whose search reports the given updates and then ends.
+    /// 建立一個 store，掃描時依序回報指定的結果後結束。
     private func makeStore(
         scan updates: ScanUpdate...
     ) -> TestStoreOf<ConnectFeature> {
@@ -103,7 +105,7 @@ struct ConnectFeatureTests {
         }
         #expect(store.state.notice?.message == "Could not connect. Try again.")
 
-        // The user can select a machine again, which clears the message.
+        // 使用者可以再選一次販賣機，訊息會被清除。
         await store.send(.machineTapped(team7.id)) {
             $0.connectingID = team7.id
             $0.notice = nil
@@ -168,11 +170,11 @@ struct ConnectFeatureTests {
         #expect(ConnectFeature.State(problem: problem).searchHint == nil)
     }
 
-    // MARK: Looking for the machine from the alert
+    // MARK: 尋找通知裡的販賣機
 
     private let vm07 = DiscoveredMachine(id: UUID(7), name: "VM-07")
 
-    /// Connecting is not overridden, so a connection would fail the test.
+    /// 沒有替換連線的函式，所以只要連線，測試就會失敗。
     @Test func targetIsNotFound() async {
         let clock = TestClock()
         let store = makeStore()
@@ -195,7 +197,7 @@ struct ConnectFeatureTests {
         await store.send(.scanUpdated(.machines([hmSoft, vm07]))) { $0.machines = [hmSoft, vm07] }
     }
 
-    /// The exhaustive store also proves that the 10-second limit ended with the search.
+    /// 完整比對的 store 也證明了 10 秒的計時隨著搜尋一起結束。
     @Test func userChoosesAnotherMachine() async {
         let attempts = LockIsolated<[DiscoveredMachine.ID]>([])
         let store = makeStore()

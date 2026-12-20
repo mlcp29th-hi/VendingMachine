@@ -1,3 +1,5 @@
+// 登入畫面的測試：名稱和 PIN 的格式、登入註冊的結果、閒置斷線的計時。
+
 import ComposableArchitecture
 import Testing
 
@@ -98,7 +100,7 @@ struct LoginFeatureTests {
         await store.receive(\.delegate.idleTimedOut)
     }
 
-    /// A request that is waiting for its reply must not be cut off.
+    /// 等待回覆中的請求不能被切斷。
     @Test func typingDuringAnAttemptDoesNotStartTheWait() async {
         let clock = TestClock()
         let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {

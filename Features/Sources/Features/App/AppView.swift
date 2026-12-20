@@ -1,3 +1,6 @@
+// App 的根畫面：依照 AppFeature 的狀態顯示連線、登入或商品畫面，
+// 並把 app 進入背景、回到前景的事件告訴 reducer。
+
 import ComposableArchitecture
 import SwiftUI
 
@@ -12,13 +15,14 @@ struct AppView: View {
                 switch phase {
                 case .background: store.send(.enteredBackground)
                 case .active: store.send(.becameActive)
-                // Also occurs for Control Center and incoming calls, without leaving the app.
+                // 拉下控制中心或來電時也會出現，但使用者沒有離開 app，所以不處理。
                 case .inactive: break
                 @unknown default: break
                 }
             }
     }
 
+    /// 目前狀態對應的畫面。
     @ViewBuilder private var screen: some View {
         switch store.state {
         case .connect:

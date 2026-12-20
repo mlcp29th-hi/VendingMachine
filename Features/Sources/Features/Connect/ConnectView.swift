@@ -1,3 +1,6 @@
+// 連線畫面：列出附近的販賣機，點一台就連線；藍牙無法使用時顯示原因，
+// 右上角的鈴鐺打開走近通知的設定。
+
 import ComposableArchitecture
 import SwiftUI
 

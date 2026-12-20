@@ -1,41 +1,40 @@
-//
-//  VendingMachineUITests.swift
-//  VendingMachineUITests
-//
-//  Created by 吳承翰 on 2026/12/15.
-//
+// UI 測試：啟動 app 並量測啟動時間。目前是 Xcode 產生的範本。
 
 import XCTest
 
 final class VendingMachineUITests: XCTestCase {
 
+    /// 每個測試開始前執行。
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+        // 每個測試方法執行前都會呼叫這裡，可以放共用的設定。
 
-        // In UI tests it is usually best to stop immediately when a failure occurs.
+        // UI 測試通常一失敗就停止比較好。
         continueAfterFailure = false
 
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
+        // UI 測試執行前要先設好初始狀態（例如螢幕方向），setUp 是適合的地方。
     }
 
+    /// 每個測試結束後執行。
     override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+        // 每個測試方法結束後都會呼叫這裡，可以放清理的程式。
     }
 
+    /// 啟動 app 的範例測試。
     @MainActor
     func testExample() throws {
-        // UI tests must launch the application that they test.
+        // UI 測試必須先啟動要測試的 app。
         let app = XCUIApplication()
         app.launch()
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
+        // 用 XCTAssert 等函式檢查結果是否正確。
+        // XCUIAutomation 文件：
         // https://developer.apple.com/documentation/xcuiautomation
     }
 
+    /// 量測 app 啟動要多久。
     @MainActor
     func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
+        // 量測 app 啟動所需的時間。
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             XCUIApplication().launch()
         }

@@ -1,3 +1,5 @@
+// 登入畫面：輸入名稱和 PIN 後登入或註冊，也可以中斷連線回到連線畫面。
+
 import ComposableArchitecture
 import SwiftUI
 
@@ -33,6 +35,7 @@ struct LoginView: View {
             }
             .navigationTitle("Log In")
         }
+        .task { await store.send(.task).finish() }
     }
 }
 

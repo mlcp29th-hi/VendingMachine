@@ -1,3 +1,5 @@
+// 登入畫面的測試：名稱和 PIN 的格式、登入註冊的結果、閒置斷線的計時。
+
 import ComposableArchitecture
 import Testing
 
@@ -24,15 +26,17 @@ struct LoginFeatureTests {
         let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
             LoginFeature()
         } withDependencies: {
+            $0.continuousClock = TestClock()
             $0.machineClient.login = { _, _ in throw MachineError.refused }
         }
 
-        await store.send(.loginTapped) { $0.isWorking = true }
+        let login = await store.send(.loginTapped) { $0.isWorking = true }
         await store.receive(\.failed) {
             $0.isWorking = false
             $0.message = "Wrong name or PIN."
         }
         #expect(store.state.canSubmit)
+        await login.cancel()
     }
 
     @Test(arguments: [
@@ -43,14 +47,78 @@ struct LoginFeatureTests {
         let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
             LoginFeature()
         } withDependencies: {
+            $0.continuousClock = TestClock()
             $0.machineClient.register = { _, _ in throw error }
         }
 
-        await store.send(.registerTapped) { $0.isWorking = true }
+        let registration = await store.send(.registerTapped) { $0.isWorking = true }
         await store.receive(\.failed) {
             $0.isWorking = false
             $0.message = message
         }
+        await registration.cancel()
+    }
+
+    @Test func typingRestartsTheWait() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: LoginFeature.State()) {
+            LoginFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+        }
+
+        await store.send(.task)
+        await clock.advance(by: .seconds(29))
+        await store.send(\.binding.name, "a") { $0.name = "a" }
+        await clock.advance(by: .seconds(29))
+        #expect(await clock.isBeingWaitedOn)
+
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.delegate.idleTimedOut)
+    }
+
+    @Test func refusedAttemptRestartsTheWait() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
+            LoginFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.login = { _, _ in throw MachineError.refused }
+        }
+
+        await store.send(.task)
+        await clock.advance(by: .seconds(29))
+        await store.send(.loginTapped) { $0.isWorking = true }
+        await store.receive(\.failed) {
+            $0.isWorking = false
+            $0.message = "Wrong name or PIN."
+        }
+        await clock.advance(by: .seconds(29))
+        #expect(await clock.isBeingWaitedOn)
+
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.delegate.idleTimedOut)
+    }
+
+    /// 等待回覆中的請求不能被切斷。
+    @Test func typingDuringAnAttemptDoesNotStartTheWait() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: LoginFeature.State(name: "alice", pin: "1234")) {
+            LoginFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.login = { _, _ in
+                try await Task.never()
+                return 0
+            }
+        }
+
+        await store.send(.task)
+        #expect(await clock.isBeingWaitedOn)
+        let login = await store.send(.loginTapped) { $0.isWorking = true }
+        await store.send(\.binding.name, "alic") { $0.name = "alic" }
+        #expect(await !clock.isBeingWaitedOn)
+        await login.cancel()
     }
 
     @Test func repeatedTap() async {

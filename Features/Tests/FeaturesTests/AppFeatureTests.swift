@@ -1,3 +1,5 @@
+// 最上層 reducer 的測試：畫面切換、連線中斷、登入登出、閒置與背景時釋放販賣機。
+
 import ComposableArchitecture
 import Foundation
 import Testing
@@ -20,6 +22,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = TestClock()
             $0.machineClient.connect = { #expect($0 == machine.id) }
             $0.machineClient.events = { .finished }
@@ -40,6 +43,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = TestClock()
             $0.machineClient.connect = { _ in }
             $0.machineClient.events = { events }
@@ -102,34 +106,44 @@ struct AppFeatureTests {
         }
     }
 
-    @Test func logout() async {
+    /// 被拒絕代表販賣機已經登出這個使用者。
+    @Test(arguments: [nil, MachineError.refused])
+    func logout(error: MachineError?) async {
+        let disconnects = LockIsolated(0)
         let store = TestStore(
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
             AppFeature()
         } withDependencies: {
-            $0.machineClient.logout = {}
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.machineClient.logout = { if let error { throw error } }
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
 
         await store.send(\.shop.logoutTapped)
         await store.receive(\.shop.logoutFinished)
-        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .connect(ConnectFeature.State()) }
+        await store.finish()
+        #expect(disconnects.value == 1)
     }
 
     @Test func checksStopAfterLoggingOut() async {
         let clock = TestClock()
         let checks = LockIsolated(0)
+        let disconnects = LockIsolated(0)
         let store = TestStore(
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
             $0.machineClient.logout = {}
             $0.machineClient.balance = {
                 checks.withValue { $0 += 1 }
                 return 50
             }
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
         }
 
         await store.send(\.shop.task)
@@ -137,11 +151,12 @@ struct AppFeatureTests {
         await store.receive(\.shop.balanceChecked)
         await store.send(\.shop.logoutTapped)
         await store.receive(\.shop.logoutFinished)
-        await store.receive(\.shop.delegate.loggedOut) { $0 = .login(LoginFeature.State()) }
+        await store.receive(\.shop.delegate.loggedOut) { $0 = .connect(ConnectFeature.State()) }
 
         let before = checks.value
         await clock.advance(by: .seconds(10))
         #expect(checks.value == before)
+        #expect(disconnects.value == 1)
     }
 
     @Test func idleUserIsLoggedOut() async {
@@ -204,6 +219,8 @@ struct AppFeatureTests {
             initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
         ) {
             AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
         }
 
         await store.send(.machineEvent(.disconnected)) {
@@ -219,6 +236,7 @@ struct AppFeatureTests {
         ) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.machineClient.buy = { _ in
                 requests.withValue { $0 += 1 }
                 for await _ in gate {}
@@ -246,6 +264,7 @@ struct AppFeatureTests {
         let store = TestStore(initialState: .login(LoginFeature.State())) {
             AppFeature()
         } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
             $0.machineClient.disconnect = { disconnected.setValue(true) }
         }
 
@@ -255,5 +274,318 @@ struct AppFeatureTests {
         }
         await store.finish()
         #expect(disconnected.value)
+    }
+
+    /// 剛連線時的登入畫面，和販賣機登出使用者後的登入畫面，
+    /// 除了訊息以外都一樣。
+    @Test(arguments: [nil, AppFeature.machineLoggedOutMessage])
+    func idleLoginScreenReleasesTheMachine(message: String?) async {
+        let clock = TestClock()
+        let disconnects = LockIsolated(0)
+        let store = TestStore(initialState: .login(LoginFeature.State(message: message))) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.machineClient.disconnect = { disconnects.withValue { $0 += 1 } }
+        }
+
+        await store.send(\.login.task)
+        await clock.advance(by: .milliseconds(29_999))
+        #expect(disconnects.value == 0)
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.login.delegate.idleTimedOut) {
+            $0 = .connect(ConnectFeature.State(notice: .releasedWhenIdle))
+        }
+        await store.finish()
+        #expect(disconnects.value == 1)
+        #expect(
+            ConnectFeature.Notice.releasedWhenIdle.message
+                == "Disconnected because the login screen was not used."
+        )
+    }
+
+    @Test func loginSucceedsBeforeTheIdleLimit() async {
+        let clock = TestClock()
+        let store = TestStore(
+            initialState: .login(LoginFeature.State(name: "alice", pin: "1234"))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.machineClient.login = { _, _ in 50 }
+        }
+
+        await store.send(\.login.task)
+        #expect(await clock.isBeingWaitedOn)
+        await clock.advance(by: .seconds(29))
+        await store.send(\.login.loginTapped) { $0.modify(\.login) { $0.isWorking = true } }
+        await store.receive(\.login.loggedIn)
+        await store.receive(\.login.delegate.authenticated) {
+            $0 = .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        }
+
+        // 釋放販賣機會呼叫 `disconnect`，這個測試不允許呼叫它。
+        await clock.advance(by: .seconds(30))
+        #expect(store.state.is(\.shop))
+    }
+
+    @Test(arguments: [
+        AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50)),
+        .login(LoginFeature.State()),
+    ])
+    func userLeavesTheApp(state: AppFeature.State) async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.disconnect = {
+                try? await clock.sleep(for: .milliseconds(500))
+                log.withValue { $0.append("disconnected") }
+            }
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .milliseconds(4999))
+        #expect(store.state == state)
+        await clock.advance(by: .milliseconds(1))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+            )
+        }
+        await clock.advance(by: .milliseconds(500))
+        await store.finish()
+        // 連線關閉前不能歸還背景執行時間。
+        #expect(log.value == ["began", "disconnected", "ended"])
+        #expect(
+            ConnectFeature.Notice.releasedInBackground(purchaseMessage: nil).message
+                == "Disconnected because you left the app."
+        )
+    }
+
+    @Test func userReturnsInTime() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let state = AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50))
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(4))
+        await store.send(.becameActive)
+        // 釋放販賣機會呼叫 `disconnect`，這個測試不允許呼叫它。
+        await clock.advance(by: .seconds(10))
+        await store.finish()
+        #expect(store.state == state)
+        #expect(log.value == ["began", "ended"])
+    }
+
+    @Test func userLeavesWithoutAConnection() async {
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(notice: .connectionLost))
+        ) {
+            AppFeature()
+        }
+
+        // 這裡不允許要求背景時間或等待，只要做了測試就會失敗。
+        await store.send(.enteredBackground)
+        await store.finish()
+    }
+
+    @Test func connectionDropsInTheBackground() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await store.send(.machineEvent(.disconnected)) {
+            $0 = .connect(ConnectFeature.State(notice: .connectionLost))
+        }
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        await store.finish()
+        #expect(log.value == ["began", "ended"])
+    }
+
+    @Test func userLeavesWhileConnecting() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let machine = DiscoveredMachine(id: UUID(0), name: "HMSoft")
+        let store = TestStore(
+            initialState: .connect(ConnectFeature.State(machines: [machine]))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.connect = { _ in try await clock.sleep(for: .milliseconds(7500)) }
+            $0.machineClient.events = { .finished }
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+        await store.send(\.connect.machineTapped, machine.id) {
+            $0.modify(\.connect) { $0.connectingID = machine.id }
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.releaseCheck)
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.releaseCheck)
+
+        await clock.advance(by: .milliseconds(500))
+        await store.receive(\.connect.connected)
+        await store.receive(\.connect.delegate.connected) { $0 = .login(LoginFeature.State()) }
+        #expect(log.value == ["began"])
+
+        await clock.advance(by: .milliseconds(500))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+            )
+        }
+        await store.finish()
+        #expect(log.value == ["began", "disconnected", "ended"])
+    }
+
+    @Test func itemIsStillBeingDispensed() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(ShopFeature.State(name: "ALICE", balance: 50))
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.buy = { _ in
+                try? await clock.sleep(for: .seconds(2))
+                return 40
+            }
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+
+        await store.send(\.shop.itemTapped, 1) { $0.modify(\.shop) { $0.purchase = .buying(1) } }
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.purchaseAccepted) {
+            $0.modify(\.shop) {
+                $0.balance = 40
+                $0.purchase = .dispensing(1)
+            }
+        }
+        await clock.advance(by: .seconds(3))
+        await store.receive(\.releaseCheck)
+        #expect(log.value == ["began"])
+
+        // 訊息結束和下一次查詢在同一時間發生，所以兩者順序不固定。
+        store.exhaustivity = .off
+        await clock.advance(by: .seconds(2))
+        await store.receive(\.shop.dispensingFinished)
+        await store.skipReceivedActions()
+        await store.finish()
+        #expect(
+            store.state
+                == .connect(
+                    ConnectFeature.State(notice: .releasedInBackground(purchaseMessage: nil))
+                )
+        )
+        #expect(log.value == ["began", "disconnected", "ended"])
+    }
+
+    /// 購買可能超過 5 秒，販賣機都還沒回覆。
+    @Test func purchaseIsStillWaitingForItsReply() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let state = AppFeature.State.shop(
+            ShopFeature.State(name: "ALICE", balance: 50, purchase: .buying(1))
+        )
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+        }
+
+        await store.send(.enteredBackground)
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck)
+        #expect(store.state == state)
+        await store.send(.becameActive)
+        await store.finish()
+    }
+
+    @Test func refundArrivesInTheBackground() async {
+        let clock = TestClock()
+        let log = LockIsolated<[String]>([])
+        let store = TestStore(
+            initialState: .shop(
+                ShopFeature.State(name: "ALICE", balance: 40, purchase: .dispensing(1))
+            )
+        ) {
+            AppFeature()
+        } withDependencies: {
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.continuousClock = clock
+            $0.backgroundTime = .recording(log)
+            $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
+        }
+
+        await store.send(.enteredBackground)
+        await store.send(.machineEvent(.refunded(balance: 50)))
+        await store.receive(\.shop.refunded) {
+            $0.modify(\.shop) {
+                $0.balance = 50
+                $0.purchase = .refunded(1)
+            }
+        }
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.releaseCheck) {
+            $0 = .connect(
+                ConnectFeature.State(
+                    notice: .releasedInBackground(
+                        purchaseMessage: "Item 1 could not be dispensed. Your money was refunded."
+                    )
+                )
+            )
+        }
+        await store.finish()
+        #expect(log.value == ["began", "disconnected", "ended"])
+        #expect(
+            store.state[case: \.connect]?.notice?.message
+                == "Item 1 could not be dispensed. Your money was refunded. "
+                + "Disconnected because you left the app."
+        )
+    }
+}
+
+extension BackgroundTimeClient {
+    /// 執行 operation，並記錄背景時間何時開始和結束。
+    fileprivate static func recording(_ log: LockIsolated<[String]>) -> Self {
+        Self(hold: { operation in
+            log.withValue { $0.append("began") }
+            await operation()
+            log.withValue { $0.append("ended") }
+        })
     }
 }

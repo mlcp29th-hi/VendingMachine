@@ -413,6 +413,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "VendingMachine uses Bluetooth to connect to a vending machine.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "VendingMachine uses your location to tell you when you arrive at a vending machine, even when the app is closed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "VendingMachine uses your location to notice a vending machine near you.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -454,6 +456,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "VendingMachine uses Bluetooth to connect to a vending machine.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "VendingMachine uses your location to tell you when you arrive at a vending machine, even when the app is closed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "VendingMachine uses your location to notice a vending machine near you.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;

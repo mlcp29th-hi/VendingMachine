@@ -1,8 +1,11 @@
+// 連線畫面：列出附近的販賣機，點一台就連線；藍牙無法使用時顯示原因，
+// 右上角的鈴鐺打開走近通知的設定。
+
 import ComposableArchitecture
 import SwiftUI
 
 struct ConnectView: View {
-    let store: StoreOf<ConnectFeature>
+    @Bindable var store: StoreOf<ConnectFeature>
 
     var body: some View {
         NavigationStack {
@@ -27,6 +30,8 @@ struct ConnectView: View {
                         Spacer()
                         ProgressView()
                     }
+                } footer: {
+                    if let hint = store.searchHint { Text(hint) }
                 }
             }
             .overlay {
@@ -40,6 +45,12 @@ struct ConnectView: View {
                 }
             }
             .navigationTitle("Vending Machine")
+            .toolbar {
+                Button("Alerts", systemImage: "bell") { store.send(.alertSettingsTapped) }
+            }
+        }
+        .sheet(item: $store.scope(\.$alertSettings, action: \.alertSettings)) { store in
+            AlertSettingsView(store: store)
         }
         .task { await store.send(.task).finish() }
     }

@@ -1,3 +1,5 @@
+// MachineLink 的測試：一次只送一個指令、退款事件、取消、逾時斷線和錯誤的回覆。
+
 import ComposableArchitecture
 import Testing
 
@@ -12,12 +14,12 @@ struct MachineLinkTests {
         link = MachineLink(transport: machine.transport, clock: clock)
     }
 
-    /// Sends a command without waiting for its reply.
+    /// 送出指令，但不等回覆。
     private func start(_ command: MachineCommand) -> Task<MachineReply, any Error> {
         Task { [link] in try await link.send(command) }
     }
 
-    /// The error a command fails with, or `nil` if it succeeds or is still waiting.
+    /// 指令失敗的錯誤；成功或還在等待時是 nil。
     private func failure(of command: Task<MachineReply, any Error>) async -> MachineError? {
         let failure = LockIsolated<MachineError?>(nil)
         Task {
@@ -29,6 +31,7 @@ struct MachineLinkTests {
         return failure.value
     }
 
+    /// 開始記錄 MachineLink 回報的事件。
     private func recordEvents() -> LockIsolated<[MachineEvent]> {
         let recorded = LockIsolated<[MachineEvent]>([])
         Task { [link] in
@@ -126,7 +129,7 @@ struct MachineLinkTests {
         machine.reply("OK,BAL=50\r\n")
         #expect(try await balance.value == .balance(50))
 
-        // The next command gets its own full 2 seconds.
+        // 下一個指令重新計算完整的 2 秒。
         let logout = start(.logout)
         await eventually { machine.sent.count == 2 }
         await settle()

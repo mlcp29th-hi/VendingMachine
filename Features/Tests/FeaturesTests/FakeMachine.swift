@@ -1,9 +1,11 @@
+// 測試共用的工具：假的販賣機端連線，以及等待非同步結果的輔助函式。
+
 import ComposableArchitecture
 import Foundation
 
 @testable import Features
 
-/// The machine's end of a connection. Records what it is sent and replies only when told to.
+/// 假的販賣機端：記錄收到的指令，只在測試要求時才回覆。
 final class FakeMachine: Sendable {
     let transport: MachineTransport
     private let sentText = LockIsolated<[String]>([])
@@ -28,16 +30,18 @@ final class FakeMachine: Sendable {
         )
     }
 
+    /// 販賣機送出一段資料給 app。
     func reply(_ text: String) {
         packets.yield(Data(text.utf8))
     }
 
+    /// 模擬連線中斷。
     func dropConnection() {
         packets.finish()
     }
 }
 
-/// Waits until the condition holds, and gives up after about a second so that a test can fail.
+/// 等到條件成立；約 1 秒後放棄，讓測試可以失敗而不是卡住。
 func eventually(
     isolation: isolated (any Actor)? = #isolation,
     _ condition: () -> Bool
@@ -47,7 +51,21 @@ func eventually(
     }
 }
 
-/// Gives other tasks time to run, before checking that something did not happen.
+/// 讓其他工作有時間執行，之後才檢查某件事「沒有」發生。
 func settle() async {
     try? await Task.sleep(for: .milliseconds(50))
+}
+
+extension TestClock<Duration> {
+    /// 是否還有工作在這個時鐘上等待。
+    var isBeingWaitedOn: Bool {
+        get async {
+            do {
+                try await checkSuspension()
+                return false
+            } catch {
+                return true
+            }
+        }
+    }
 }

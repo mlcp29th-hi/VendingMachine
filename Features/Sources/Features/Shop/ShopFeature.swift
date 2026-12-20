@@ -1,15 +1,17 @@
+// 商品畫面的邏輯：顯示帳戶餘額並定時更新、購買商品、顯示出貨和退款結果、登出。
+
 import ComposableArchitecture
 
-/// Shows the logged-in account and the items it can buy.
+/// 顯示已登入的帳戶，以及它可以購買的商品。
 @Reducer
 struct ShopFeature {
-    /// What the user is told about their latest purchase.
+    /// 最後一次購買的狀態，用來告訴使用者結果。
     enum Purchase: Equatable {
-        /// Sent, and waiting for the machine to accept it.
+        /// 已送出，等販賣機接受。
         case buying(Item.ID)
-        /// Paid, and the machine is dispensing it.
+        /// 已付款，販賣機正在出貨。
         case dispensing(Item.ID)
-        /// The item could not be dispensed, and the machine gave the money back.
+        /// 無法出貨，販賣機已退款。
         case refunded(Item.ID)
         case busy
         case notEnoughMoney
@@ -21,6 +23,7 @@ struct ShopFeature {
         var balance: Int
         var purchase: Purchase?
 
+        /// 是否有購買正在進行（等回覆或出貨中）。
         var isPurchaseInProgress: Bool {
             switch purchase {
             case .buying, .dispensing: true
@@ -28,11 +31,12 @@ struct ShopFeature {
             }
         }
 
-        /// Affordable, and no other purchase is under way.
+        /// 餘額夠，而且沒有其他購買在進行時，才能購買這個商品。
         func canBuy(_ item: Item) -> Bool {
             item.price <= balance && !isPurchaseInProgress
         }
 
+        /// 要顯示給使用者的購買結果。
         var purchaseMessage: String? {
             switch purchase {
             case let .buying(item): "Buying item \(item)…"
@@ -44,10 +48,10 @@ struct ShopFeature {
             }
         }
 
-        /// The items the balance can pay for.
+        /// 餘額買得起的商品。
         var availableItems: [Item] { Item.all.filter { $0.price <= balance } }
 
-        /// How to add money, since the app cannot.
+        /// 提示怎麼加值，因為 app 本身不能儲值。
         var hint: String {
             balance == 0
                 ? "Insert coins at the machine to add money."
@@ -57,10 +61,10 @@ struct ShopFeature {
 
     enum CancelID { case balanceChecks, dispensing }
 
-    /// The machine does not announce coins inserted or purchases made at the machine.
+    /// 查詢餘額的間隔。在販賣機投幣或購買時，販賣機不會主動通知 app，所以要定時查詢。
     private static let checkInterval = Duration.seconds(2)
 
-    /// A little longer than the machine's dispensing time of about 3.2 seconds.
+    /// 出貨訊息顯示的時間，比販賣機出貨的約 3.2 秒稍長。
     private static let dispensingMessageDuration = Duration.seconds(4)
 
     @CasePathable
@@ -87,6 +91,7 @@ struct ShopFeature {
     @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
 
+    /// 處理定時查詢餘額、購買的各種結果、退款和登出。
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
@@ -105,7 +110,7 @@ struct ShopFeature {
                 .cancellable(id: CancelID.balanceChecks, cancelInFlight: true)
 
             case let .balanceChecked(balance):
-                // It was requested before the purchase, so it could replace the newer balance.
+                // 這個餘額是在購買前查詢的，可能會蓋掉購買後較新的餘額，所以忽略。
                 if case .buying = state.purchase { return .none }
                 state.balance = balance
                 return .none
@@ -115,9 +120,9 @@ struct ShopFeature {
                     do {
                         try await machineClient.logout()
                     } catch MachineError.disconnected {
-                        return  // The connection event takes the user back to the connection screen.
+                        return  // 連線中斷的事件會帶使用者回到連線畫面。
                     } catch {
-                        // Refused means the machine already logged the user out, as intended.
+                        // 被拒絕代表販賣機已經登出這個使用者，結果和預期相同。
                     }
                     await send(.logoutFinished)
                 }
@@ -126,7 +131,7 @@ struct ShopFeature {
                 return .send(.delegate(.loggedOut))
 
             case .balanceCheckFailed(.refused):
-                // Only a logged-out machine refuses `BAL`: it logs out after 2 idle minutes.
+                // 只有已登出時販賣機才會拒絕 `BAL`：販賣機 2 分鐘沒操作就會自動登出。
                 return .send(.delegate(.machineLoggedOut))
 
             case let .itemTapped(id):
@@ -158,8 +163,8 @@ struct ShopFeature {
                 return .none
 
             case let .refunded(balance):
-                // The refund and the purchase's reply come from different sources, so either can
-                // arrive first. `purchaseAccepted` ignores its reply once the purchase is refunded.
+                // 退款通知和購買的回覆從不同管道送來，哪個先到都有可能。
+                // 已經退款的話，`purchaseAccepted` 會忽略晚到的購買回覆。
                 state.balance = balance
                 switch state.purchase {
                 case let .buying(item), let .dispensing(item): state.purchase = .refunded(item)
@@ -172,8 +177,7 @@ struct ShopFeature {
                 return .none
 
             case .purchaseFailed(.refused):
-                // The machine gives the same reply for a low balance as for a logged-out user,
-                // so the balance tells them apart.
+                // 餘額不足和已被登出時，販賣機的回覆一樣，所以再查一次餘額來分辨。
                 state.purchase = nil
                 return .run { send in
                     do {
@@ -191,12 +195,11 @@ struct ShopFeature {
                 return .none
 
             case .purchaseFailed:
-                // A lost connection is reported by the connection event, which needs to see
-                // that the purchase was left waiting.
+                // 連線中斷由連線事件處理，它需要知道購買還在等回覆，所以這裡不改狀態。
                 return .none
 
             case .balanceCheckFailed, .delegate:
-                // A lost connection is reported by the connection event instead.
+                // 連線中斷改由連線事件處理。
                 return .none
             }
         }

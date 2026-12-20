@@ -1,3 +1,5 @@
+// 商品畫面：顯示餘額、加值提示、購買結果和 4 個商品，買不起的商品不能按。
+
 import ComposableArchitecture
 import SwiftUI
 

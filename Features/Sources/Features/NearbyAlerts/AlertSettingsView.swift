@@ -1,3 +1,5 @@
+// 走近通知設定畫面：通知開關、重複間隔選單，權限不足時顯示說明和前往「設定」的按鈕。
+
 import ComposableArchitecture
 import SwiftUI
 
@@ -48,6 +50,7 @@ struct AlertSettingsView: View {
 }
 
 extension RepeatLimit {
+    /// 選單上顯示的文字。
     fileprivate var label: LocalizedStringKey {
         switch self {
         case .thirtyMinutes: "After 30 minutes"

@@ -1,18 +1,21 @@
+// 走近通知設定畫面的邏輯：開關通知、選擇重複通知的間隔，
+// 打開時要求通知和位置權限，權限不足時說明要去「設定」打開哪一項。
+
 import ComposableArchitecture
 
-/// Lets the user turn alerts about a nearby machine on, and choose how often they repeat.
+/// 讓使用者打開走近通知，並選擇多久可以再通知一次。
 @Reducer
 struct AlertSettingsFeature {
     @ObservableState
     struct State: Equatable {
         @Shared(.alertsAreOn) var alertsAreOn
         @Shared(.alertRepeatLimit) var repeatLimit
-        /// Unknown until it has been read.
+        /// 還沒讀取前是 nil。
         var permissions: Permissions?
-        /// Whether iOS may still be showing its prompts.
+        /// iOS 是否可能還在顯示權限詢問視窗。
         var isRequestingPermissions = false
 
-        /// Tells what keeps the alerts from working.
+        /// 說明是哪個權限讓通知無法運作。
         var permissionMessage: String? {
             guard alertsAreOn, !isRequestingPermissions, let permissions else { return nil }
             guard permissions.notificationsAreAllowed else {
@@ -21,13 +24,14 @@ struct AlertSettingsFeature {
             switch permissions.location {
             case .denied, .whenInUse:
                 return "Set location access to “Always” in Settings to get alerts."
-            // While it is not determined, iOS is still asking.
+            // 尚未決定代表 iOS 還在詢問使用者。
             case .notDetermined, .always:
                 return nil
             }
         }
     }
 
+    /// 通知和位置權限的目前狀態。
     struct Permissions: Equatable {
         var notificationsAreAllowed: Bool
         var location: LocationAccess
@@ -50,14 +54,15 @@ struct AlertSettingsFeature {
     @Dependency(\.beaconClient) private var beaconClient
     @Dependency(\.notificationClient) private var notificationClient
 
+    /// 處理開關、間隔選擇，以及權限的請求和讀取。
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
             case let .alertsSwitched(on):
                 state.$alertsAreOn.withLock { $0 = on }
                 state.isRequestingPermissions = on
-                // Reported at once. Closing the settings while iOS is still asking for permission
-                // ends this feature's effects, and must not keep the alerts from working.
+                // 立刻通知上層開始偵測。iOS 還在詢問權限時關掉設定畫面，會結束這裡的 effect，
+                // 但不能因此讓通知失效。
                 return .merge(
                     .send(.delegate(.alertsSwitched(on: on))),
                     on ? .run { send in
@@ -72,7 +77,7 @@ struct AlertSettingsFeature {
 
             case .permissionsRequested:
                 state.isRequestingPermissions = false
-                // What was read before the user answered is out of date.
+                // 使用者回答前讀到的權限已經過時。
                 state.permissions = nil
                 return .send(.checkPermissions)
 

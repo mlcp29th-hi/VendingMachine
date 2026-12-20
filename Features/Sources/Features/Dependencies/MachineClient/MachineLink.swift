@@ -1,18 +1,21 @@
+// 和一台已連線的販賣機交換指令和回覆：一次只送一個指令，2 秒沒回覆就斷線，
+// 並把退款通知和斷線當成事件回報。
+
 import Foundation
 
-/// Exchanges commands and replies with one connected machine.
+/// 和一台已連線的販賣機交換指令和回覆。
 ///
-/// The machine's replies do not say which command they answer, so a command is sent only after
-/// the previous one has been answered. If a reply is missing or of the wrong kind, the link closes,
-/// because a late reply would otherwise be taken as the answer to a later command.
+/// 販賣機的回覆不會說是回答哪個指令，所以要等上一個指令收到回覆才送下一個。
+/// 回覆沒來或種類不對時就關閉連線，否則晚到的回覆會被當成下一個指令的回答。
 actor MachineLink {
     private struct Request {
         let id: UUID
         let command: MachineCommand
-        /// `nil` once the caller has given up. The reply is still awaited, then discarded.
+        /// 呼叫者放棄後變成 nil，但仍會等回覆，收到後丟掉。
         var caller: CheckedContinuation<MachineReply, any Error>?
     }
 
+    /// 等待回覆的時間上限。
     private static let replyTimeout = Duration.seconds(2)
 
     nonisolated let events: AsyncStream<MachineEvent>
@@ -32,6 +35,7 @@ actor MachineLink {
         Task { await receive() }
     }
 
+    /// 把指令排進佇列，輪到時送出，並等它的回覆。
     func send(_ command: MachineCommand) async throws -> MachineReply {
         guard !isClosed else { throw MachineError.disconnected }
         let id = UUID()
@@ -45,6 +49,7 @@ actor MachineLink {
         }
     }
 
+    /// 關閉連線：還沒收到回覆的指令都以斷線錯誤結束，並回報斷線事件。
     func disconnect() {
         guard !isClosed else { return }
         isClosed = true
@@ -60,6 +65,7 @@ actor MachineLink {
         eventContinuation.finish()
     }
 
+    /// 沒有指令在等回覆時，送出佇列中的下一個，並開始計時。
     private func sendNext() {
         guard awaitingReply == nil, !queue.isEmpty else { return }
         let request = queue.removeFirst()
@@ -71,12 +77,14 @@ actor MachineLink {
         }
     }
 
+    /// 等回覆逾時，關閉連線。
     private func replyTimedOut(_ id: UUID) {
-        // The reply may have arrived just as the time ran out.
+        // 回覆可能剛好在時間到時抵達，這時就不用斷線。
         guard awaitingReply?.id == id else { return }
         disconnect()
     }
 
+    /// 呼叫者取消了指令：已送出的仍等回覆再丟掉，還沒送出的直接移出佇列。
     private func abandon(_ id: UUID) {
         if awaitingReply?.id == id {
             awaitingReply?.caller?.resume(throwing: CancellationError())
@@ -86,6 +94,7 @@ actor MachineLink {
         }
     }
 
+    /// 接收封包，拼成一行一行再解析；封包串流結束代表斷線。
     private func receive() async {
         for await packet in transport.received {
             for line in buffer.append(packet) {
@@ -95,6 +104,7 @@ actor MachineLink {
         disconnect()
     }
 
+    /// 處理一個回覆：退款當作事件，其他交給正在等回覆的指令。
     private func handle(_ reply: MachineReply) {
         if case let .refund(balance) = reply {
             eventContinuation.yield(.refunded(balance: balance))

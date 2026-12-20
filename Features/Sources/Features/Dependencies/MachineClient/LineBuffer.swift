@@ -1,13 +1,15 @@
+// 把藍牙封包拼成完整的一行。販賣機的回覆以換行結尾，但封包的切法不固定。
+
 import Foundation
 
-/// Joins Bluetooth packets into lines, since a packet can hold part of a line or several lines.
+/// 把藍牙封包組成一行一行，因為一個封包可能只有半行，也可能有好幾行。
 struct LineBuffer {
     private var pending: [UInt8] = []
 
-    /// Adds a packet and returns the lines it completes, without their line endings.
+    /// 加入一個封包，回傳因此完成的行，不含行尾的換行。
     mutating func append(_ packet: Data) -> [String] {
         var lines: [String] = []
-        // Works on bytes because Swift treats "\r\n" as a single `Character`.
+        // 以位元組處理，因為 Swift 把 "\r\n" 當成一個 `Character`。
         for byte in packet {
             switch byte {
             case UInt8(ascii: "\n"):

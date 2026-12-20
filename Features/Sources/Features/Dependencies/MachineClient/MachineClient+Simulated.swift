@@ -1,11 +1,12 @@
+// 存在記憶體裡的模擬販賣機，給 SwiftUI 預覽和沒有藍牙的 iOS 模擬器使用。
+
 import ComposableArchitecture
 import Foundation
 
 extension MachineClient {
-    /// A machine kept in memory, for previews and the iOS Simulator, which has no Bluetooth.
+    /// 存在記憶體裡的販賣機，給預覽和 iOS 模擬器使用，因為模擬器沒有藍牙。
     ///
-    /// New accounts start with $50, because coins cannot be inserted. Item 4 is always sold out,
-    /// so that the refund can be seen.
+    /// 因為無法投幣，新帳戶一開始就有 $50。商品 4 永遠賣完，用來看退款的畫面。
     static func simulated(
         latency: Duration = .zero,
         dispensingTime: Duration = .zero,
@@ -30,6 +31,7 @@ extension MachineClient {
     }
 }
 
+/// 模擬販賣機的帳戶、登入狀態和出貨，規則仿照韌體。
 private final class SimulatedMachine: Sendable {
     private struct Account {
         var pin: String
@@ -59,10 +61,12 @@ private final class SimulatedMachine: Sendable {
         self.refundDelay = refundDelay
     }
 
+    /// 模擬藍牙往返的延遲。
     func wait() async throws {
         if latency > .zero { try await Task.sleep(for: latency) }
     }
 
+    /// 掃描時永遠只找到一台模擬販賣機。
     func scan() -> AsyncStream<ScanUpdate> {
         AsyncStream { continuation in
             continuation.yield(
@@ -71,12 +75,14 @@ private final class SimulatedMachine: Sendable {
         }
     }
 
+    /// 退款等事件的串流。
     func events() -> AsyncStream<MachineEvent> {
         let (stream, continuation) = AsyncStream.makeStream(of: MachineEvent.self)
         state.withValue { $0.events = continuation }
         return stream
     }
 
+    /// 斷線並登出。
     func disconnect() {
         state.withValue {
             $0.loggedIn = nil
@@ -85,6 +91,7 @@ private final class SimulatedMachine: Sendable {
         }
     }
 
+    /// 註冊並登入，名稱已被使用或帳戶已滿時拒絕。
     func register(name: String, pin: String) async throws -> Int {
         try await wait()
         guard Credentials.isValidName(name), Credentials.isValidPIN(pin) else {
@@ -100,6 +107,7 @@ private final class SimulatedMachine: Sendable {
         }
     }
 
+    /// 名稱和 PIN 正確才登入，回傳餘額。
     func login(name: String, pin: String) async throws -> Int {
         try await wait()
         let key = name.uppercased()
@@ -112,6 +120,7 @@ private final class SimulatedMachine: Sendable {
         }
     }
 
+    /// 回傳已登入帳戶的餘額，沒登入時拒絕。
     func balance() async throws -> Int {
         try await wait()
         return try state.withValue { state in
@@ -122,6 +131,7 @@ private final class SimulatedMachine: Sendable {
         }
     }
 
+    /// 扣款並開始出貨；出貨中回覆忙碌，商品 4 稍後會退款。
     func buy(item id: Int) async throws -> Int {
         try await wait()
         let (key, item, balance) = try state.withValue { state in
@@ -151,6 +161,7 @@ private final class SimulatedMachine: Sendable {
         return balance
     }
 
+    /// 登出。
     func logout() async throws {
         try await wait()
         state.withValue { $0.loggedIn = nil }

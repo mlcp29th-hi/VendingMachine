@@ -90,6 +90,7 @@ struct ShopFeature {
 
     @Dependency(\.continuousClock) private var clock
     @Dependency(\.machineClient) private var machineClient
+    @Dependency(\.soundClient) private var soundClient
 
     /// 處理定時查詢餘額、購買的各種結果、退款和登出。
     var body: some ReducerOf<Self> {
@@ -202,6 +203,11 @@ struct ShopFeature {
                 // 連線中斷改由連線事件處理。
                 return .none
             }
+        }
+        .onChange(of: \.balance) { oldBalance, state in
+            // Money arrived: coins at the machine, or a refund.
+            guard state.balance > oldBalance else { return .none }
+            return .run { _ in await soundClient.playCoin() }
         }
     }
 }

@@ -185,6 +185,8 @@ struct AppFeatureTests {
             )
         ) {
             AppFeature()
+        } withDependencies: {
+            $0.soundClient.playCoin = {}
         }
 
         await store.send(.machineEvent(.refunded(balance: 50)))
@@ -547,6 +549,7 @@ struct AppFeatureTests {
         } withDependencies: {
             $0.date.now = Date(timeIntervalSince1970: 0)
             $0.continuousClock = clock
+            $0.soundClient.playCoin = {}
             $0.backgroundTime = .recording(log)
             $0.machineClient.disconnect = { log.withValue { $0.append("disconnected") } }
         }

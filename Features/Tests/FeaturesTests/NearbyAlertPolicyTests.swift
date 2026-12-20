@@ -1,3 +1,5 @@
+// 重複通知間隔規則的測試。
+
 import Foundation
 import Testing
 
@@ -6,6 +8,7 @@ import Testing
 struct NearbyAlertPolicyTests {
     private let noon = Date(timeIntervalSince1970: 1_800_000_000)
 
+    /// 上次通知的若干秒後再走近，是否允許通知。
     private func allowsAlert(after seconds: TimeInterval, limit: RepeatLimit) -> Bool {
         NearbyAlertPolicy.allowsAlert(at: noon + seconds, quietSince: noon, limit: limit)
     }
@@ -43,7 +46,7 @@ struct NearbyAlertPolicyTests {
         #expect(allowsAlert(after: 60, limit: .oneMinute))
     }
 
-    /// The phone's clock was set back since the date was stored.
+    /// 記錄時間之後，手機的時鐘被往回調。
     @Test(arguments: RepeatLimit.allCases)
     func storedDateIsInTheFuture(limit: RepeatLimit) {
         #expect(allowsAlert(after: -60, limit: limit))

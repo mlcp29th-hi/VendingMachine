@@ -1,3 +1,5 @@
+// 最上層 reducer 的測試：畫面切換、連線中斷、登入登出、閒置與背景時釋放販賣機。
+
 import ComposableArchitecture
 import Foundation
 import Testing
@@ -104,7 +106,7 @@ struct AppFeatureTests {
         }
     }
 
-    /// A refusal means that the machine had already logged the user out.
+    /// 被拒絕代表販賣機已經登出這個使用者。
     @Test(arguments: [nil, MachineError.refused])
     func logout(error: MachineError?) async {
         let disconnects = LockIsolated(0)
@@ -274,8 +276,8 @@ struct AppFeatureTests {
         #expect(disconnected.value)
     }
 
-    /// The login screen is the same after connecting and after the machine logged the user out,
-    /// apart from its message.
+    /// 剛連線時的登入畫面，和販賣機登出使用者後的登入畫面，
+    /// 除了訊息以外都一樣。
     @Test(arguments: [nil, AppFeature.machineLoggedOutMessage])
     func idleLoginScreenReleasesTheMachine(message: String?) async {
         let clock = TestClock()
@@ -323,7 +325,7 @@ struct AppFeatureTests {
             $0 = .shop(ShopFeature.State(name: "ALICE", balance: 50))
         }
 
-        // Any release would call `disconnect`, which this test does not allow.
+        // 釋放販賣機會呼叫 `disconnect`，這個測試不允許呼叫它。
         await clock.advance(by: .seconds(30))
         #expect(store.state.is(\.shop))
     }
@@ -358,7 +360,7 @@ struct AppFeatureTests {
         }
         await clock.advance(by: .milliseconds(500))
         await store.finish()
-        // The time must not be given back before the connection is closed.
+        // 連線關閉前不能歸還背景執行時間。
         #expect(log.value == ["began", "disconnected", "ended"])
         #expect(
             ConnectFeature.Notice.releasedInBackground(purchaseMessage: nil).message
@@ -380,7 +382,7 @@ struct AppFeatureTests {
         await store.send(.enteredBackground)
         await clock.advance(by: .seconds(4))
         await store.send(.becameActive)
-        // Any release would call `disconnect`, which this test does not allow.
+        // 釋放販賣機會呼叫 `disconnect`，這個測試不允許呼叫它。
         await clock.advance(by: .seconds(10))
         await store.finish()
         #expect(store.state == state)
@@ -394,7 +396,7 @@ struct AppFeatureTests {
             AppFeature()
         }
 
-        // Asking for background time or waiting would fail, because neither is allowed here.
+        // 這裡不允許要求背景時間或等待，只要做了測試就會失敗。
         await store.send(.enteredBackground)
         await store.finish()
     }
@@ -496,7 +498,7 @@ struct AppFeatureTests {
         await store.receive(\.releaseCheck)
         #expect(log.value == ["began"])
 
-        // The message ends at the same moment as the next check, so their order is not fixed.
+        // 訊息結束和下一次查詢在同一時間發生，所以兩者順序不固定。
         store.exhaustivity = .off
         await clock.advance(by: .seconds(2))
         await store.receive(\.shop.dispensingFinished)
@@ -511,7 +513,7 @@ struct AppFeatureTests {
         #expect(log.value == ["began", "disconnected", "ended"])
     }
 
-    /// A purchase can outlast the 5 seconds before the machine has even replied.
+    /// 購買可能超過 5 秒，販賣機都還沒回覆。
     @Test func purchaseIsStillWaitingForItsReply() async {
         let clock = TestClock()
         let log = LockIsolated<[String]>([])
@@ -578,7 +580,7 @@ struct AppFeatureTests {
 }
 
 extension BackgroundTimeClient {
-    /// Runs the operation, and records when the time began and ended.
+    /// 執行 operation，並記錄背景時間何時開始和結束。
     fileprivate static func recording(_ log: LockIsolated<[String]>) -> Self {
         Self(hold: { operation in
             log.withValue { $0.append("began") }

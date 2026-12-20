@@ -1,10 +1,12 @@
+// 點擊走近通知後的測試：自動尋找並連線、找不到時的說明、各種時機下的點擊。
+
 import ComposableArchitecture
 import Foundation
 import Testing
 
 @testable import Features
 
-/// What happens after the user taps the alert about a nearby machine.
+/// 使用者點了走近通知之後的行為。
 @MainActor
 struct AlertTapTests {
     private let hmSoft = DiscoveredMachine(id: UUID(0), name: "HMSoft")
@@ -12,6 +14,7 @@ struct AlertTapTests {
     private let clock = TestClock()
     private let connections = LockIsolated<[DiscoveredMachine.ID]>([])
 
+    /// 從指定的畫面開始，記錄 app 連到哪台販賣機。
     private func makeStore(_ state: AppFeature.State) -> TestStoreOf<AppFeature> {
         let store = TestStore(initialState: state) {
             AppFeature()
@@ -25,7 +28,7 @@ struct AlertTapTests {
         return store
     }
 
-    /// Starts from the tap that iOS delivers, also when that tap started the app.
+    /// 從 iOS 傳來的點擊開始測，也涵蓋這次點擊啟動 app 的情況。
     @Test func machineIsFound() async {
         let store = makeStore(AppFeature.State())
         let (taps, continuation) = AsyncStream.makeStream(of: Void.self)
@@ -45,7 +48,7 @@ struct AlertTapTests {
         #expect(store.state == .login(LoginFeature.State()))
     }
 
-    /// The app was open before, and the machine is still in its list.
+    /// app 之前就開著，販賣機已經在清單上。
     @Test func machineIsAlreadyListed() async {
         let store = makeStore(.connect(ConnectFeature.State(machines: [hmSoft, vm07])))
         await store.send(.alertTapped)
@@ -77,7 +80,7 @@ struct AlertTapTests {
         #expect(store.state == state)
     }
 
-    /// Nothing would release a connection that completes in the background after the search.
+    /// 搜尋後才在背景完成的連線，沒有東西會釋放它，所以不能連線。
     @Test func userLeavesWhileSearching() async {
         let store = makeStore(AppFeature.State())
         await store.send(.alertTapped)

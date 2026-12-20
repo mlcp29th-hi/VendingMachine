@@ -1,3 +1,5 @@
+// 商品畫面的測試：價格與可購買的商品、餘額更新、購買、出貨、退款和被拒絕的購買。
+
 import ComposableArchitecture
 import Testing
 
@@ -67,6 +69,7 @@ struct ShopFeatureTests {
         await checks.cancel()
     }
 
+    /// 建立一個商品畫面的 store，可以指定餘額、購買狀態、時鐘和購買的結果。
     private func makeStore(
         balance: Int,
         purchase: ShopFeature.Purchase? = nil,

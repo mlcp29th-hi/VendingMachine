@@ -1,3 +1,5 @@
+// 走近通知設定畫面的測試：開關、重複間隔、權限的請求和說明。
+
 import ComposableArchitecture
 import Foundation
 import Testing
@@ -30,7 +32,7 @@ struct AlertSettingsTests {
         #expect(requests.value == 1)
     }
 
-    /// Asking for permission is not overridden, so it would fail the test.
+    /// 沒有替換詢問權限的函式，所以只要詢問權限，測試就會失敗。
     @Test func turningAlertsOffAsksForNothing() async {
         $alertsAreOn.withLock { $0 = true }
         let store = TestStore(initialState: AlertSettingsFeature.State()) {
@@ -57,7 +59,7 @@ struct AlertSettingsTests {
         #expect(repeatLimit == .noLimit)
     }
 
-    /// Goes through all three features, because only `AppFeature` watches for the beacon.
+    /// 經過三層 reducer 測試，因為只有 `AppFeature` 會偵測 iBeacon。
     @Test func switchStartsAndStopsWatching() async {
         let (events, continuation) = AsyncStream.makeStream(of: BeaconEvent.self)
         let log = LockIsolated<[String]>([])
@@ -104,13 +106,14 @@ struct AlertSettingsTests {
         await store.skipInFlightEffects()
     }
 
-    // MARK: Missing permissions
+    // MARK: 權限不足
 
     private nonisolated static let notificationsNeeded =
         "Allow notifications in Settings to get alerts."
     private nonisolated static let locationNeeded =
         "Set location access to \u{201C}Always\u{201D} in Settings to get alerts."
 
+    /// 建立一個 store，回報指定的通知和位置權限。
     private func makeStore(
         notifications: Bool, location: LocationAccess
     ) -> TestStoreOf<AlertSettingsFeature> {
@@ -131,7 +134,7 @@ struct AlertSettingsTests {
         (true, .whenInUse, locationNeeded),
         (true, .denied, locationNeeded),
         (true, .always, nil),
-        // iOS is still asking.
+        // iOS 還在詢問使用者。
         (true, .notDetermined, nil),
     ] as [(Bool, LocationAccess, String?)])
     func missingPermissionIsExplained(
@@ -164,7 +167,7 @@ struct AlertSettingsTests {
         #expect(store.state.permissionMessage == Self.notificationsNeeded)
     }
 
-    /// iOS shows two prompts, and the app becomes active between them.
+    /// iOS 會連續跳出兩個詢問視窗，兩者之間 app 會回到前景一次。
     @Test func nothingIsExplainedUntilTheUserAnswers() async {
         let (answer, continuation) = AsyncStream.makeStream(of: Void.self)
         let store = makeStore(notifications: false, location: .whenInUse)
@@ -172,7 +175,7 @@ struct AlertSettingsTests {
             for await _ in answer {}
             return false
         }
-        // Opening the screen reads the permissions, before the user was ever asked.
+        // 打開畫面時就會讀取權限，這時使用者還沒被詢問過。
         await store.send(.checkPermissions)
         await store.receive(\.permissionsRead)
 
@@ -188,7 +191,7 @@ struct AlertSettingsTests {
         #expect(store.state.permissionMessage == Self.notificationsNeeded)
     }
 
-    /// The user may return from the Settings app.
+    /// 使用者可能剛從「設定」app 回來。
     @Test func permissionsAreReadWhenTheAppBecomesActive() async {
         $alertsAreOn.withLock { $0 = true }
         let store = TestStore(

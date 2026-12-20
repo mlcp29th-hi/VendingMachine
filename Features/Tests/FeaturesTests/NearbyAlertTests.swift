@@ -1,10 +1,12 @@
+// 走近通知的測試：何時通知、何時不通知、重複間隔，以及 app 重新啟動後的行為。
+
 import ComposableArchitecture
 import Foundation
 import Testing
 
 @testable import Features
 
-/// Alerts about a nearby machine, which `AppFeature` decides on whichever screen is showing.
+/// 走近通知；不論顯示哪個畫面，都由 `AppFeature` 決定要不要通知。
 @MainActor
 struct NearbyAlertTests {
     @Shared(.alertsAreOn) private var alertsAreOn
@@ -16,7 +18,7 @@ struct NearbyAlertTests {
     private let isAppActive = LockIsolated(false)
     private let beacon = AsyncStream.makeStream(of: BeaconEvent.self)
 
-    /// Connecting is not overridden, so a connection would fail the test.
+    /// 沒有替換連線的函式，所以只要連線，測試就會失敗。
     private func makeStore(
         _ state: AppFeature.State = AppFeature.State()
     ) -> TestStoreOf<AppFeature> {
@@ -30,11 +32,12 @@ struct NearbyAlertTests {
             $0.notificationClient.isAppActive = { [isAppActive] in isAppActive.value }
             $0.notificationClient.post = { [posted] alert in posted.withValue { $0.append(alert) } }
         }
-        // These tests are about what is posted. The steps in between are not part of the behavior.
+        // 這些測試只關心有沒有發出通知，中間的步驟不是要測的行為。
         store.exhaustivity = .off
         return store
     }
 
+    /// 模擬使用者在 app 不在畫面上時走到販賣機旁。
     private func arrive(_ store: TestStoreOf<AppFeature>) async {
         await store.send(.beaconEvent(.arrived))
         await store.finish()
@@ -80,7 +83,7 @@ struct NearbyAlertTests {
         #expect(posted.value.isEmpty)
     }
 
-    /// iOS was seen to do this, and the limit being off must not turn it into two alerts.
+    /// 實際觀察過 iOS 這樣做；即使不限制間隔，也不能因此通知兩次。
     @Test func oneArrivalIsReportedTwice() async {
         $alertsAreOn.withLock { $0 = true }
         $repeatLimit.withLock { $0 = .noLimit }
@@ -114,7 +117,7 @@ struct NearbyAlertTests {
         #expect(posted.value.isEmpty)
     }
 
-    /// Also covers iOS starting the app: nothing but `appLaunched` is sent.
+    /// 也涵蓋 iOS 在背景啟動 app 的情況：除了 `appLaunched` 不送其他動作。
     @Test func appIsStartedAgain() async {
         $alertsAreOn.withLock { $0 = true }
         let isWatching = LockIsolated(false)
@@ -128,7 +131,7 @@ struct NearbyAlertTests {
         #expect(isWatching.value)
     }
 
-    /// Nothing else is overridden, so watching for the beacon or asking for permission fails the test.
+    /// 其他函式都沒替換，所以只要偵測 iBeacon 或詢問權限，測試就會失敗。
     @Test func firstStart() async {
         #expect(!alertsAreOn)
         #expect(repeatLimit == .thirtyMinutes)
@@ -143,7 +146,7 @@ struct NearbyAlertTests {
 
     private static let shop = AppFeature.State.shop(ShopFeature.State(name: "ALICE", balance: 50))
 
-    /// The machine stops its beacon during a connection, so it seems to arrive again afterwards.
+    /// 連線期間販賣機的 iBeacon 會停止，斷線後看起來像又走近一次。
     @Test func beaconReturnsAfterAPurchase() async {
         $alertsAreOn.withLock { $0 = true }
         let store = makeStore(Self.shop)
@@ -172,7 +175,7 @@ struct NearbyAlertTests {
         #expect(posted.value.isEmpty)
     }
 
-    /// Nobody can record the end of the connection, so its start counts as well.
+    /// 沒有人能記錄連線結束的時間，所以連線開始的時間也算數。
     @Test func appIsClosedWhileConnected() async {
         $alertsAreOn.withLock { $0 = true }
         let store = makeStore()
